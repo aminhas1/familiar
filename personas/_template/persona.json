@@ -27,7 +27,8 @@
   "hotkeys": {
     "ask": "ctrl+alt+space",
     "hide_show": "ctrl+alt+m",
-    "bubbles_on_off": "ctrl+alt+b"
+    "bubbles_on_off": "ctrl+alt+b",
+    "tasks": "ctrl+alt+t"
   },
 
   "bubbles": {
@@ -46,9 +47,12 @@
   "close_button": "hide",
 
   "tasks": {
-    "url": "",
-    "file": "tasks.md",
-    "panel": false
+    "panel": true,
+    "title": "",
+    "file": "",
+    "morning_bubble": true,
+    "morning_after": "08:00",
+    "url": ""
   },
 
   "phrases": {
@@ -62,6 +66,9 @@
     "ask_sent": "Sent to my Home chat. I'll answer there.",
     "bubbles_off": "Bubbles off.",
     "bubbles_on": "Bubbles back on.",
-    "no_home_chat": "Couldn't find my Home chat. Is Orca open?"
+    "no_home_chat": "Couldn't find my Home chat. Is Orca open?",
+    "tasks_morning": "Today:",
+    "tasks_empty": "Nothing for today.",
+    "tasks_add_placeholder": "Add a task for today…"
   }
 }

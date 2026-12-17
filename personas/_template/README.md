@@ -7,6 +7,7 @@ Copy this whole folder, rename the copy (for example `personas/pip`), and fill i
 | `persona.json` | Name, Orca bot, colors, hotkeys, bubble timing, quiet rules, phrases. |
 | `lines.txt` | Speech bubbles, one per line, grouped by when they're said. |
 | `soul.md` | The personality. Paste it into your Orca bot too. |
+| `look.md` | Fill-in table and avatar prompt for the shared art style (full guide: `docs/make-your-look.md`). |
 | `avatar.png` | Square picture, at least 256 x 256. Replace the blue square. |
 | `anim/idle.webp`, `anim/busy.webp`, `anim/alert.webp` | Optional looping animations. See `anim/README.txt`. |
 
@@ -24,5 +25,7 @@ You must change three things: `id`, `name` and `orca_bot`. Everything else has a
 - **bubbles**: how often idle lines appear (a random gap between the two numbers, in minutes), whether `[at HH:MM]` lines skip weekends, and how many bubbles can queue up.
 - **quiet**: apps that make the familiar stay quiet while they're in front (Orca by default, since you're already looking at it), whether "needs you" bubbles still show, and whether Mac notifications are sent.
 - **close_button**: what the ✕ in the dropdown does. `hide` hides the familiar (bring it back with the hide/show hotkey). `quit` quits Hammerspoon.
-- **tasks**: reserved for a tasks panel that's coming later. `url` opens a web page from a "My tasks" button if you set one now.
-- **phrases**: the fixed bits of text the familiar says in the dropdown and alerts. Write them in your character's voice.
+- **hotkeys.tasks**: opens the tasks panel (default `ctrl+alt+t`).
+- **tasks**: the tasks panel. `panel` turns it on or off. `title` is the panel's name (for example `"Pip's list"`). `file` is where the task list lives; leave it `""` to use `~/.familiar/<id>/tasks.json`, or pass a path at install with `--tasks-file`. `morning_bubble` and `morning_after` control the once-a-day bubble naming up to three of today's tasks. `url` is only used if `panel` is `false`: then the dropdown's tasks button opens that web page instead.
+- **colors.tasks_badge** (optional): color of the tasks count on the avatar. Defaults to `accent`.
+- **phrases**: the fixed bits of text the familiar says in the dropdown, the tasks panel (`tasks_morning`, `tasks_empty`, `tasks_add_placeholder`) and alerts. Write them in your character's voice.

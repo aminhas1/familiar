@@ -181,8 +181,9 @@ fin_rows = [row(dict(title=f.get("title") or "?", sub=f.get("sub") or "", bot=f.
 run_rows = [row(r, "", f'<span class="t">{e(r["st"])}</span>') for r in running]
 err = f'<div class="err">Couldn\'t read {e(", ".join(errors))}. Is Orca open?</div>' if errors else ""
 # Phase 2 seam: the button shows when the persona has a tasks URL or a tasks panel.
-tasks_btn = '<button id="tasks" title="Open your task list">☑ My tasks</button>' \
-    if (TASKS.get("url") or TASKS.get("panel")) else ""
+tasks_key = hotkey_label(HK.get("tasks") or "ctrl+alt+t")
+tasks_btn = (f'<button id="tasks" title="Right-click me or press {e(tasks_key)} for this too">☑ {e(TASKS.get("title") or "My tasks")}</button>') \
+    if (TASKS.get("url") or TASKS.get("panel", True) is not False) else ""
 hide_key = hotkey_label(HK.get("hide_show"))
 foot = f"updated {time.strftime('%-I:%M %p')} · click a row to open it" + (f" · {hide_key} hides me" if hide_key else "")
 close_title = "Quit Hammerspoon" if P.get("close_button") == "quit" else f"Hide {NAME}"

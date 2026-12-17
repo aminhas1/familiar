@@ -3,18 +3,20 @@
 #   ./install.sh personas/medusa                 install into ~/.hammerspoon
 #   ./install.sh personas/medusa --target DIR    install into DIR instead (for testing)
 #   ./install.sh personas/medusa --bot "Name"    use your own Orca bot's name instead of the one in persona.json
+#   ./install.sh personas/medusa --tasks-file ~/path/tasks.json   keep the task list in this file
 #   ./install.sh personas/medusa --force         skip the Hammerspoon / Orca checks
 set -euo pipefail
 
 MARKER="-- Familiar: written by install.sh"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PERSONA=""; TARGET=""; FORCE=0; BOT_OVERRIDE=""
+PERSONA=""; TARGET=""; FORCE=0; BOT_OVERRIDE=""; TASKS_FILE=""
 
-usage() { echo "Usage: ./install.sh <persona-folder> [--bot \"Your Orca bot\"] [--target <dir>] [--force]"; echo "Example: ./install.sh personas/medusa"; }
+usage() { echo "Usage: ./install.sh <persona-folder> [--bot \"Your Orca bot\"] [--tasks-file <path>] [--target <dir>] [--force]"; echo "Example: ./install.sh personas/medusa"; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --target) [ $# -ge 2 ] || { usage; exit 1; }; TARGET="$2"; shift 2 ;;
     --bot) [ $# -ge 2 ] || { usage; exit 1; }; BOT_OVERRIDE="$2"; shift 2 ;;
+    --tasks-file) [ $# -ge 2 ] || { usage; exit 1; }; TASKS_FILE="$2"; shift 2 ;;
     --force) FORCE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "Unknown option: $1"; usage; exit 1 ;;
@@ -86,20 +88,36 @@ fi
 # ---------------------------------------------------------------- copy
 DEST="$TARGET/familiar"
 mkdir -p "$DEST/core" "$DEST/personas"
-cp "$HERE/core/familiar.lua" "$HERE/core/status.py" "$DEST/core/"
+cp "$HERE/core/familiar.lua" "$HERE/core/familiar_tasks.lua" "$HERE/core/status.py" "$HERE/core/tasks.py" "$DEST/core/"
 rm -rf "$DEST/personas/$ID"
 mkdir -p "$DEST/personas/$ID"
 cp -R "$PERSONA/." "$DEST/personas/$ID/"
-if [ -n "$BOT_OVERRIDE" ]; then
-  /usr/bin/python3 - "$DEST/personas/$ID/persona.json" "$BOT_OVERRIDE" <<'PY'
+if [ -n "$TASKS_FILE" ]; then
+  case "$TASKS_FILE" in "~/"*) TASKS_FILE="$HOME/${TASKS_FILE#\~/}" ;; /*) ;; *) TASKS_FILE="$(pwd)/$TASKS_FILE" ;; esac
+fi
+if [ -n "$BOT_OVERRIDE" ] || [ -n "$TASKS_FILE" ]; then
+  /usr/bin/python3 - "$DEST/personas/$ID/persona.json" "$BOT_OVERRIDE" "$TASKS_FILE" <<'PY'
 import json, sys
-p, bot = sys.argv[1], sys.argv[2]
+p, bot, tasks_file = sys.argv[1], sys.argv[2], sys.argv[3]
 d = json.load(open(p, encoding="utf-8"))
-d["orca_bot"] = bot
-json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+if bot:
+    d["orca_bot"] = bot
+if tasks_file:
+    t = d.get("tasks")
+    if not isinstance(t, dict):
+        t = d["tasks"] = {}
+    t["file"] = tasks_file
+with open(p, "w", encoding="utf-8") as fh:
+    json.dump(d, fh, indent=2, ensure_ascii=False)
+    fh.write("\n")
 PY
 fi
 ok "Copied Familiar to $DEST"
+TASKS_SHOWN="$(/usr/bin/python3 -c 'import json,os,sys; d=json.load(open(sys.argv[1])); t=d.get("tasks") or {}; f=(t.get("file") or "").strip(); print("off" if t.get("panel") is False else (os.path.expanduser(f) if f.startswith("~/") or f.startswith("/") else os.path.join(os.path.expanduser("~/.familiar"), sys.argv[2], f or "tasks.json")))' "$DEST/personas/$ID/persona.json" "$ID")"
+if [ "$TASKS_SHOWN" = off ]; then ok "Tasks panel is off (tasks.panel is false)"
+else
+  ok "Tasks file: $TASKS_SHOWN$([ -f "$TASKS_SHOWN" ] || echo " (will be created on first use)")"
+fi
 
 # ---------------------------------------------------------------- init.lua
 INIT="$TARGET/init.lua"

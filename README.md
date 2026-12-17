@@ -41,6 +41,7 @@ bash install.sh personas/medusa --bot "Your bot's exact name"
 
 - Replace `Your bot's exact name` with the name from step 4 above, keeping the quotes. If your bot is called **Medusa**, you can leave off `--bot "…"` entirely.
 - If `git` asks to install developer tools, say yes and run the line again. Or skip git: on the GitHub page click **Code → Download ZIP**, unzip it, and use `cd ~/Downloads/familiar-main` instead of the first three lines.
+- Want the task list somewhere particular (for example where your bot already writes it)? Add `--tasks-file /path/to/tasks.json`. Otherwise it lives in `~/.familiar/<persona id>/tasks.json`.
 - The installer checks for Hammerspoon and Orca and tells you what's missing. If you already had a Hammerspoon setup, it saves a backup first.
 
 Medusa appears in the top-right corner of your screen. Drag her wherever you like; she remembers.
@@ -50,6 +51,7 @@ Medusa appears in the top-right corner of your screen. Drag her wherever you lik
 - **Click** the face for the dropdown. Click any row to open that chat in Orca.
 - **Type in the ask box** and press Return to send a message to your bot's Home chat. The answer shows up in Orca.
 - **Status dot:** red with a number = that many things need you. Green = new results since you last opened the dropdown.
+- **Right-click** the face (or press ⌃ ⌥ T) for your task list. See [Tasks](#tasks).
 - **Speech bubbles** pop up now and then, and when something new happens. Click a bubble to open what it's about. Familiar stays quiet while Orca is the app in front, since you're already looking.
 
 ### Hotkeys
@@ -59,8 +61,54 @@ Medusa appears in the top-right corner of your screen. Drag her wherever you lik
 | ⌃ ⌥ Space (Control + Option + Space) | Open the ask box and start dictation. Talk, then pause: it sends when you stop. |
 | ⌃ ⌥ M | Hide or show your familiar. |
 | ⌃ ⌥ B | Speech bubbles on or off. |
+| ⌃ ⌥ T | Open or close the task list. |
 
 You can change these in your persona's `persona.json`.
+
+### Tasks
+
+Your familiar keeps a small task list that you and your bot share.
+
+- **Open it:** right-click the face (or Control-click), press **⌃ ⌥ T**, or use the tasks button in the dropdown. It slides out beside the face. Click anywhere else or press **Esc** to close it.
+- **Use it:** tick the box when something's done. Click a task to see why it's there, who it involves, where it came from (click the link) and your notes. Type in the box at the bottom and press Return to add a task for today.
+- **Bigger view:** the ⤢ button opens a larger window with the list on the left and the whole task on the right. Write notes there (they save as you type) and change the group or due date.
+- **On the face:** a small number at the top-left counts today's open tasks plus anything overdue. Once a day, the first quiet moment after 8am, your familiar names up to three of today's tasks in a bubble.
+- **Where it lives:** `~/.familiar/<persona id>/tasks.json` unless you chose another file at install with `--tasks-file /path/to/tasks.json`. Edits made to the file by anything else show up live.
+
+**The file format** (so any bot or script can write to it). UTF-8 JSON:
+
+```json
+{
+  "version": 1,
+  "updated": "2026-12-17T09:00:00-05:00",
+  "tasks": [
+    {
+      "id": "m-20261217-01",
+      "title": "Read the onboarding guide",
+      "group": "today",
+      "due": "2026-12-18",
+      "dueLabel": "Fri",
+      "why": "One line on why this matters.",
+      "who": "Who it involves",
+      "source": {"label": "Where it came from", "url": "https://…"},
+      "notes": "",
+      "done": false,
+      "doneAt": "",
+      "createdBy": "medusa",
+      "order": 10
+    }
+  ]
+}
+```
+
+- `group` is `today`, `week` (this week), `waiting` (waiting on others) or `later`.
+- `due` is a date (`YYYY-MM-DD`) or `""`. `dueLabel` is an optional short label shown instead (`"Fri"`, `"1pm"`); leave it `""` to show the date.
+- `done` and `doneAt` (an ISO time) are set when you tick a task. Done tasks show in a folded "Done" list for 7 days.
+- `order` sorts tasks within a group, lowest first.
+- Ids starting with `m-` are the bot's, `u-` are yours. Any other fields you add are kept.
+- Write the whole file at once (write a temporary file, then rename it over the old one), so the panel never sees half a file. If the file isn't valid JSON, the panel shows an error and won't touch it until it's fixed.
+
+**For Orca bots:** to add a task for your owner, read the tasks file, append a task with a new `m-YYYYMMDD-NN` id, `createdBy` set to your name in lowercase and `done: false`, keep every existing task and field as it is, and write the file back atomically (temp file + rename). Don't change or delete tasks with `u-` ids, and don't undo the owner's ticks or notes.
 
 ---
 
@@ -112,35 +160,24 @@ Put each file in its own code block so I can copy it.
 
 Paste the results into `personas/pip/soul.md` and `personas/pip/lines.txt`, replacing what's there.
 
-### (b) Look: an avatar and three animations in Higgsfield
+### (b) Look: an avatar and three animations
 
 You need one picture and, optionally, three short looping animations:
 
 | File | What | Size |
 |---|---|---|
 | `avatar.png` | The character's face, centred, plain or dark background | Square, 512 × 512 |
-| `anim/idle.webp` | Calm: blinking, breathing, a small head tilt. Shown most of the time. | Square, 256 × 256, 3–5 s loop |
-| `anim/busy.webp` | Working: reading, typing, thinking, eyes moving. Shown while work runs. | same |
-| `anim/alert.webp` | Attention: looks at you, raises eyebrows, waves. Shown when something needs you. | same |
+| `anim/idle.webp` | Calm: blinking, a little movement. Shown most of the time. | Square, 256 × 256, 2–4 s loop |
+| `anim/busy.webp` | Working: concentrating, eyes moving. Shown while work runs. | same |
+| `anim/alert.webp` | Attention: looks at you. Shown when something needs you. | same |
 
 The face shows in a small circle (64 points), so keep the face big and centred, with nothing important near the corners.
 
-**1. Make the avatar.** In Higgsfield, create an **Image**. Set the aspect ratio to **1:1**. Describe your character as a head-and-shoulders portrait, looking at the camera, centred, simple background, for example: *"head-and-shoulders portrait of a small grumpy moth wizard, looking at the camera, centred, soft studio light, dark plain background, illustrated style"*. Generate a few, pick the best, and download it. Save it as `avatar.png` in your persona folder.
+**Every familiar shares one art style**, so yours looks like it came from the same sketchbook as Medusa. The prompts, the fill-in table and the style block are in **[docs/make-your-look.md](docs/make-your-look.md)** (a copy of the table and avatar prompt is also in `personas/_template/look.md`, ready to fill in). Make the avatar and the three videos there, then come back here to convert the videos.
 
-**2. Make the three animations.** In Higgsfield, create a **Video** from your avatar image (image-to-video), aspect ratio **1:1**, the shortest length offered (about 5 seconds). One video per mood, for example:
-- idle: *"the character blinks slowly and breathes, tiny head movement, camera completely still"*
-- busy: *"the character looks down and reads intently, eyes moving, camera completely still"*
-- alert: *"the character looks straight at the camera and raises their eyebrows, camera completely still"*
+#### Convert the animations to webp
 
-**Loop tips:**
-- Always say **"camera completely still"**. A moving camera never loops cleanly.
-- If the model lets you set a **start frame and an end frame**, use your avatar for **both**. The animation then starts and ends on the same picture and loops seamlessly.
-- Ask for **small movements**. Big gestures make an obvious jump when the loop restarts.
-- Keep the background plain and the same in all three, so switching moods doesn't flash.
-
-Download each video (MP4) and name them `idle.mp4`, `busy.mp4` and `alert.mp4`.
-
-**3. Convert to webp.** Familiar plays animated webp files. You need **ffmpeg** (install it once with `brew install ffmpeg`; if you don't have Homebrew, see https://brew.sh). In Terminal, go to where the MP4s are and run:
+Familiar plays animated webp files. Download each video (MP4) and name them `idle.mp4`, `busy.mp4` and `alert.mp4`. You need **ffmpeg** (install it once with `brew install ffmpeg`; if you don't have Homebrew, see https://brew.sh). In Terminal, go to where the MP4s are and run:
 
 ```bash
 for m in idle busy alert; do ffmpeg -y -i $m.mp4 -vf "crop='min(iw,ih)':'min(iw,ih)',scale=256:256:flags=lanczos,fps=15" -loop 0 -an -c:v libwebp -quality 70 $m.webp; done
@@ -154,7 +191,7 @@ If ffmpeg says `Unknown encoder 'libwebp'`, your copy was built without webp. In
 for m in idle busy alert; do mkdir -p f_$m && ffmpeg -y -i $m.mp4 -vf "crop='min(iw,ih)':'min(iw,ih)',scale=256:256:flags=lanczos,fps=15" f_$m/%04d.png && img2webp -loop 0 -d 67 -lossy -q 70 f_$m/*.png -o $m.webp && rm -r f_$m; done
 ```
 
-No animations yet? That's fine: Familiar shows `avatar.png` as a still picture until you add them.
+No animations yet? That's fine: with no `anim/*.webp` files, Familiar shows `avatar.png` as a still picture. If only some are there, the missing moods use `idle.webp`.
 
 ### (c) Put it together and install
 
@@ -204,6 +241,8 @@ Press **⌃ ⌥ M** twice (hide, then show). If it's off the edge after you unpl
 
 **The ✕ in the dropdown** hides your familiar. Bring it back with **⌃ ⌥ M**.
 
+**The task list shows a red error row.** The tasks file isn't valid JSON (often a missing comma after a hand edit). The row says which line. Fix the file and the list reloads by itself; Familiar never overwrites a broken file.
+
 ## Uninstall
 
 ```bash
@@ -221,11 +260,16 @@ This puts back the Hammerspoon setup you had before installing (if any) and remo
 core/            the shared engine (you shouldn't need to edit this)
   familiar.lua   the face, dot, dropdown, bubbles and hotkeys (Hammerspoon)
   status.py      reads Orca through the orca command and builds the dropdown
+  familiar_tasks.lua  the tasks panel windows, file watching and badge (Hammerspoon)
+  tasks.py       reads and writes the tasks file and builds the tasks panel
+docs/
+  make-your-look.md   the shared art style: prompts for the avatar and animations
 personas/
   medusa/        the starter character
   _template/     a blank character to copy
 install.sh       copies core + one persona into ~/.hammerspoon/familiar and writes init.lua
 uninstall.sh     undoes that
+tests/run.sh     checks everything without touching your real setup
 ```
 
-Settings like position and "bubbles off" are saved per persona id, so two familiars never overwrite each other. Testing a change without touching your real setup: `bash install.sh personas/medusa --target "$(mktemp -d)"`.
+Settings like position and "bubbles off" are saved per persona id, so two familiars never overwrite each other. Testing a change without touching your real setup: `bash install.sh personas/medusa --target "$(mktemp -d)"`, or run all the checks with `bash tests/run.sh`.

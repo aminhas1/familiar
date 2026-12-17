@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "updated": "2026-12-17T09:00:00-05:00",
+  "extra_top": {"keep": true},
+  "tasks": [
+    {"id": "m-20261217-01", "title": "Read Darby's onboarding doc </script><script>alert(1)</script>", "group": "today", "due": "TODAY", "dueLabel": "1pm",
+     "why": "She said \"it's urgent\" & it's 'blocking'", "who": "Darby (new hire)", "source": {"label": "Darby call, Tue 12/15", "url": "https://example.com/a?b=1&c='x'"},
+     "notes": "line1\nline2   sep", "done": false, "doneAt": "", "createdBy": "medusa", "order": 10, "zzz_unknown": [1, 2]},
+    {"id": "m-20261217-02", "title": "Send the housing curriculum draft", "group": "week", "due": "2026-12-10", "dueLabel": "", "why": "It slipped.", "who": "", "source": {"label": "", "url": ""}, "notes": "", "done": false, "doneAt": "", "createdBy": "medusa", "order": 20},
+    {"id": "m-20261217-03", "title": "Zach's sign-off on who owns what", "group": "waiting", "due": "2026-12-19", "dueLabel": "Sat", "why": "Blocks the guide.", "who": "Zach", "source": {"label": "Slack thread", "url": ""}, "notes": "", "done": false, "doneAt": "", "createdBy": "medusa", "order": 30},
+    {"id": "m-20261217-04", "title": "Tidy the onboarding folder", "group": "later", "due": "", "dueLabel": "", "done": false, "createdBy": "medusa", "order": 40},
+    {"id": "u-20261217-01", "title": "Book a desk for Thursday", "group": "today", "due": "", "dueLabel": "", "why": "", "who": "", "source": {"label": "", "url": ""}, "notes": "", "done": false, "doneAt": "", "createdBy": "owner", "order": 20},
+    {"id": "m-20261216-05", "title": "Done yesterday", "group": "today", "due": "", "done": true, "doneAt": "RECENT", "createdBy": "medusa", "order": 5},
+    {"id": "m-20261201-06", "title": "Done long ago", "group": "today", "done": true, "doneAt": "2026-11-01T15:00:00-05:00", "createdBy": "medusa", "order": 6},
+    {"title": "No id task", "group": "bogus"}
+  ]
+}

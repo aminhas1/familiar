@@ -1,0 +1,191 @@
+#!/bin/bash
+# Familiar checks. Touches nothing outside a temp folder (Hammerspoon and your real files are left alone).
+#   bash tests/run.sh            run everything
+#   SHOTS=dir bash tests/run.sh  also save rendered panel HTML + screenshots (needs Google Chrome) into dir
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+PASS=0; FAIL=0
+ok()  { PASS=$((PASS + 1)); echo "  ✓ $*"; }
+bad() { FAIL=$((FAIL + 1)); echo "  ✗ $*"; }
+check() { local d="$1"; shift; if "$@" >/dev/null 2>&1; then ok "$d"; else bad "$d"; fi; }
+PY=/usr/bin/python3
+TASKS="$HERE/core/tasks.py"
+
+echo "Syntax"
+check "familiar.lua compiles" luac -p "$HERE/core/familiar.lua"
+check "familiar_tasks.lua compiles" luac -p "$HERE/core/familiar_tasks.lua"
+check "status.py compiles" $PY -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$HERE/core/status.py"
+check "tasks.py compiles" $PY -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$HERE/core/tasks.py"
+check "install.sh / uninstall.sh parse" bash -n "$HERE/install.sh" "$HERE/uninstall.sh"
+for p in "$HERE"/personas/*/persona.json; do check "$(basename "$(dirname "$p")")/persona.json is valid JSON" $PY -c "import json,sys; json.load(open(sys.argv[1]))" "$p"; done
+check "medusa tasks.file is empty in the repo (generic)" $PY -c "import json,sys; assert json.load(open(sys.argv[1]))['tasks']['file']==''" "$HERE/personas/medusa/persona.json"
+check "no persona names hard-coded in core" bash -c "! grep -niE 'medusa|tablet' '$HERE/core/familiar.lua' '$HERE/core/familiar_tasks.lua' '$HERE/core/status.py' '$HERE/core/tasks.py'"
+
+echo "Lua helpers (plain lua, no Hammerspoon)"
+check "lines.txt groups parse" lua -e "
+  package.path='$HERE/core/?.lua;'..package.path
+  local M=require('familiar'); local L=M.readLines('$HERE/personas/medusa/lines.txt')
+  assert(#L.idle>5 and L.kinds['needs you'] and #L.kinds['needs you']>0)"
+check "tasks path: empty -> ~/.familiar/<id>/tasks.json, ~ expands, absolute kept" lua -e "
+  package.path='$HERE/core/?.lua;'..package.path
+  local T=require('familiar_tasks'); local h=os.getenv('HOME')
+  assert(T.resolvePath({file=''},'pip')==h..'/.familiar/pip/tasks.json')
+  assert(T.resolvePath({file='~/x/t.json'},'pip')==h..'/x/t.json')
+  assert(T.resolvePath({file='/a/b.json'},'pip')=='/a/b.json')
+  assert(T.resolvePath(nil,'pip')==h..'/.familiar/pip/tasks.json')"
+
+echo "status.py with a stubbed orca"
+cat > "$TMP/orca" <<'EOF'
+#!/bin/bash
+now=$(($(date +%s) * 1000))
+case "$1 $2" in
+  "bot list") echo '{"result":{"bots":[{"name":"Medusa"}]}}' ;;
+  "bot chats") echo "{\"result\":{\"chats\":[{\"id\":\"c1\",\"home\":true,\"title\":\"Home\",\"lastActivityAt\":$now,\"lastSaid\":\"It's done </script><b>x</b>\"},{\"id\":\"c2\",\"title\":\"Quinn's report run 3\",\"lastActivityAt\":$now,\"lastSaid\":\"Found 3 things\"}]}}" ;;
+  "bot item") echo '{"result":{"items":[{"title":"Approve O'"'"'Brien'"'"'s plan </script>","status":"needs_you","ask":"Yes or no?"}]}}' ;;
+  "worktree ps") echo '{"result":{"worktrees":[]}}' ;;
+  *) echo '{"result":{}}' ;;
+esac
+EOF
+chmod +x "$TMP/orca"
+ICON="$($PY "$HERE/core/status.py" "$HERE/personas/medusa" "$TMP/orca" icon 0)"
+check "icon mode: needs_n=1, state alert" $PY -c "import json,sys; d=json.loads(sys.argv[1]); assert d['needs_n']==1 and d['state']=='alert' and d['ok']" "$ICON"
+$PY "$HERE/core/status.py" "$HERE/personas/medusa" "$TMP/orca" open 0 '[{"title":"It'"'"'s </script> done","bot":"Medusa","chat":"c2"}]' > "$TMP/drop.html"
+check "dropdown: only one </script> (titles escaped)" test "$(grep -o '</script>' "$TMP/drop.html" | wc -l | tr -d ' ')" = 1
+check "dropdown: apostrophes escaped in HTML" grep -q "O&#x27;Brien&#x27;s" "$TMP/drop.html"
+check "dropdown: tasks button uses the persona title" grep -q "Medusa&#x27;s tablet" "$TMP/drop.html"
+
+echo "tasks.py: data"
+TODAY="$(date +%Y-%m-%d)"
+RECENT="$(date -v-1d +%Y-%m-%dT10:00:00)"
+sed -e "s/TODAY/$TODAY/" -e "s/RECENT/$RECENT/" "$HERE/tests/sample_tasks.json" > "$TMP/sample.json"
+cp "$TMP/sample.json" "$TMP/t.json"
+OUT="$($PY "$TASKS" load "$TMP/t.json")"
+check "load: ok, badge = 2 today + 1 overdue = 3" $PY -c "import json,sys; d=json.loads(sys.argv[1]); assert d['ok'] and d['badge']==3 and d['overdue']==1, d['badge']" "$OUT"
+check "load: morning names up to 3 Today tasks in order" $PY -c "import json,sys; d=json.loads(sys.argv[1]); m=d['morning']; assert len(m)==2 and m[0].startswith('Read Darby') and m[1].startswith('Book'), m" "$OUT"
+check "load: output has no raw < (safe for evaluateJavaScript)" bash -c "! printf '%s' '$(printf '%s' "$OUT" | tr -d "'")' | grep -q '<'"
+check "load: unknown group goes to later, missing id gets a #key" $PY -c "import json,sys; d=json.loads(sys.argv[1]); t=d['tasks'][-1]; assert t['group']=='later' and t['key']=='#7'" "$OUT"
+
+$PY "$TASKS" apply "$TMP/t.json" '{"type":"toggle","key":"m-20261217-01","done":true}' >/dev/null
+$PY "$TASKS" apply "$TMP/t.json" '{"type":"add","title":"Call Sam'"'"'s office </script> \"now\""}' >/dev/null
+$PY "$TASKS" apply "$TMP/t.json" '{"type":"update","key":"m-20261217-03","fields":{"notes":"my \"notes\" & O'"'"'Hara","due":"2026-12-22","group":"week","createdBy":"hack","id":"hack"}}' >/dev/null
+$PY "$TASKS" apply "$TMP/t.json" '{"type":"update","key":"#7","title_check":"No id task","fields":{"notes":"n"}}' >/dev/null
+GONE="$($PY "$TASKS" apply "$TMP/t.json" '{"type":"toggle","key":"m-nope","done":true}')"
+check "apply: unknown id is reported, nothing else changes" $PY -c "import json,sys; d=json.loads(sys.argv[1]); assert 'flash' in d" "$GONE"
+check "apply: keeps unknown fields and key order, updates the file" $PY - "$TMP/sample.json" "$TMP/t.json" <<'EOF'
+import json, sys
+a = json.load(open(sys.argv[1])); b = json.load(open(sys.argv[2]))
+assert list(a) == list(b) and b["extra_top"] == {"keep": True} and b["updated"] != a["updated"]
+for x, y in zip(a["tasks"], b["tasks"]):
+    assert list(y)[:len(x)] == list(x), (list(x), list(y))
+t1, t3, t8, new = b["tasks"][0], b["tasks"][2], b["tasks"][7], b["tasks"][8]
+assert t1["done"] is True and t1["doneAt"] and t1["zzz_unknown"] == [1, 2]
+assert t3["notes"] == 'my "notes" & O\'Hara' and t3["due"] == "2026-12-22" and t3["dueLabel"] == "" and t3["group"] == "week"
+assert t3["createdBy"] == "medusa" and t3["id"] == "m-20261217-03"   # not editable
+assert t8["notes"] == "n"
+assert new["title"] == 'Call Sam\'s office </script> "now"' and new["group"] == "today" and new["createdBy"] == "owner"
+assert new["id"].startswith("u-") and new["id"] != "u-20261217-01" and new["order"] == 30
+assert list(new) == ["id","title","group","due","dueLabel","why","who","source","notes","done","doneAt","createdBy","order"]
+EOF
+check "apply: no temp files left behind" bash -c "! ls -A '$TMP' | grep -q '^\.tasks-'"
+
+echo "tasks.py: missing and broken files"
+OUT="$($PY "$TASKS" load "$TMP/new/dir/tasks.json")"
+check "missing file: created with an empty list" $PY -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['version']==1 and d['tasks']==[]" "$TMP/new/dir/tasks.json"
+check "missing file: readable by others like a normal file (0644)" test "$(stat -f %Lp "$TMP/new/dir/tasks.json")" = "$(printf '%o' $((0666 & ~$(umask))))"
+printf '{"version":1,"tasks":[{"id":"m-1","title":"half' > "$TMP/broken.json"
+SUM_BEFORE="$(shasum "$TMP/broken.json")"
+OUT="$($PY "$TASKS" load "$TMP/broken.json")"
+check "broken JSON: load reports an error" $PY -c "import json,sys; d=json.loads(sys.argv[1]); assert not d['ok'] and 'valid JSON' in d['error'] and d['badge']==0" "$OUT"
+$PY "$TASKS" apply "$TMP/broken.json" '{"type":"add","title":"x"}' >/dev/null
+$PY "$TASKS" apply "$TMP/broken.json" '{"type":"toggle","key":"m-1","done":true}' >/dev/null
+check "broken JSON: never overwritten" test "$SUM_BEFORE" = "$(shasum "$TMP/broken.json")"
+echo '[1,2]' > "$TMP/wrong.json"
+OUT="$($PY "$TASKS" load "$TMP/wrong.json")"
+check "wrong shape: error reported" $PY -c "import json,sys; d=json.loads(sys.argv[1]); assert not d['ok']" "$OUT"
+check "wrong shape: file kept" test "$(cat "$TMP/wrong.json")" = "[1,2]"
+
+echo "tasks.py: panel page"
+for m in compact big; do
+  $PY "$TASKS" page "$HERE/personas/medusa" "$TMP/t.json" $m > "$TMP/$m.html"
+  check "$m page: exactly one </script> (titles can't break out)" test "$(grep -o '</script>' "$TMP/$m.html" | wc -l | tr -d ' ')" = 1
+  check "$m page: Medusa's colors and title" bash -c "grep -q -- '--bg:#1f2126' '$TMP/$m.html' && grep -q \"Medusa\\\\\\\\u0027s tablet\\|Medusa's tablet\" '$TMP/$m.html'"
+done
+$PY "$TASKS" page "$HERE/personas/medusa" "$TMP/broken.json" compact > "$TMP/broken.html"
+check "broken page: shows the error row, add box disabled" grep -q "valid JSON" "$TMP/broken.html"
+node -e "
+const fs=require('fs');
+for (const f of process.argv.slice(1)) {
+  const h=fs.readFileSync(f,'utf8'); const s=h.slice(h.indexOf('<script>')+8, h.lastIndexOf('</script>'));
+  new Function(s);  // syntax check of the panel script
+}" "$TMP/compact.html" "$TMP/big.html" "$TMP/broken.html" && ok "panel scripts parse (node)" || bad "panel scripts parse (node)"
+
+CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+if [ -x "$CHROME" ]; then
+  render() { # file w h out.png extra_js
+    local src="$1" w="$2" h="$3" png="$4" extra="${5:-}"
+    local f="$TMP/r-$(basename "$png" .png).html"
+    $PY - "$src" "$f" "$extra" "$w" "$h" <<'EOF'
+import sys
+h = open(sys.argv[1], encoding="utf-8").read()
+# headless Chrome won't make a window narrower than 500px, so pin the page to the panel's real size
+w, hh = int(sys.argv[4]), int(sys.argv[5])
+inject = f"<style>body{{position:relative;width:{w}px;height:{hh}px;margin-left:{max(0, (500 - w) // 2)}px}}</style>" + "<script>window.__errs=[];window.onerror=(m)=>{document.title='JSERR '+m};window.alert=()=>{document.title='ALERT'};" + sys.argv[3] + "</script>"
+i = h.rfind("</body>")
+open(sys.argv[2], "w", encoding="utf-8").write(h[:i] + inject + h[i:])
+EOF
+    "$CHROME" --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size="$(( w < 500 ? 500 : w )),$h" \
+      --screenshot="$png" "file://$f" >/dev/null 2>&1
+    [ "$w" -lt 500 ] && sips -c $((h * 2)) $((w * 2)) "$png" >/dev/null 2>&1   # centered crop back to the panel
+    "$CHROME" --headless=new --disable-gpu --dump-dom "file://$f" 2>/dev/null
+  }
+  SH="${SHOTS:-$TMP/shots}"; mkdir -p "$SH"
+  DOM="$(render "$TMP/compact.html" 340 500 "$SH/tasks-compact.png" "const r=document.querySelector('[data-k=\"m-20261217-03\"] .tt'); r&&r.click();")"
+  check "compact render: no JS error, no injected alert" bash -c "! printf '%s' \"\$1\" | grep -q '<title>JSERR\|<title>ALERT'" _ "$DOM"
+  check "compact render: groups and rows drawn" bash -c "printf '%s' \"\$1\" | grep -q 'Waiting on others' && printf '%s' \"\$1\" | grep -q 'Call Sam'" _ "$DOM"
+  check "compact render: expanded row shows why/who/source" bash -c "printf '%s' \"\$1\" | grep -q 'class=\"det\"' && printf '%s' \"\$1\" | grep -q 'Blocks the guide'" _ "$DOM"
+  check "compact render: overdue chip" bash -c "printf '%s' \"\$1\" | grep -q 'chip late'" _ "$DOM"
+  DOM="$(render "$TMP/big.html" 760 600 "$SH/tasks-big.png" "window.select('m-20261217-03');")"
+  check "big render: detail pane with editable notes" bash -c "printf '%s' \"\$1\" | grep -q 'textarea id=\"en\"' && printf '%s' \"\$1\" | grep -q 'O.#39;Hara\|O&#x27;Hara\|O.Hara'" _ "$DOM"
+  check "big render: no JS error" bash -c "! printf '%s' \"\$1\" | grep -q '<title>JSERR\|<title>ALERT'" _ "$DOM"
+  DOM="$(render "$TMP/compact.html" 340 500 "$TMP/msgs.png" "window.__m=[];window.webkit={messageHandlers:{familiartasks:{postMessage:m=>window.__m.push(m)}}};
+    document.querySelector('[data-k=\"u-20261217-01\"] [data-cb]').click();
+    document.getElementById('addq').value='Ask O\\'Neil <\\/script>';document.getElementById('addf').requestSubmit();
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+    const pre=document.createElement('pre');pre.id='msgs';pre.textContent=JSON.stringify(window.__m);document.body.appendChild(pre);")"
+  MSGS="$(printf '%s' "$DOM" | $PY -c "import sys,re,html; m=re.search(r'<pre id=\"msgs\">(.*?)</pre>', sys.stdin.read(), re.S); print(html.unescape(m.group(1)) if m else '')")"
+  check "panel messages: tick, add and Esc post the right messages (no nulls)" $PY - "$MSGS" <<'EOF'
+import json, sys
+m = json.loads(sys.argv[1])
+assert m[0] == {"type": "toggle", "done": True, "key": "u-20261217-01"}, m[0]
+assert m[1] == {"type": "add", "title": "Ask O'Neil </script>"}, m[1]
+assert m[2] == {"type": "close"}, m[2]
+EOF
+  DOM="$(render "$TMP/broken.html" 340 500 "$SH/tasks-broken.png" "")"
+  check "broken render: error row, add box disabled" bash -c "printf '%s' \"\$1\" | grep -q 'class=\"err\"' && printf '%s' \"\$1\" | grep -q 'id=\"addq\" autocomplete=\"off\" disabled'" _ "$DOM"
+  if [ -n "${SHOTS:-}" ]; then cp "$TMP/compact.html" "$SH/tasks-compact.html"; cp "$TMP/big.html" "$SH/tasks-big.html"; cp "$TMP/broken.html" "$SH/tasks-broken.html"; fi
+else
+  echo "  (Google Chrome not found: skipped render checks)"
+fi
+
+echo "install.sh / uninstall.sh into a temp target"
+T="$TMP/hs"; mkdir -p "$T/medusa_widget"
+printf -- '-- my old widget\nrequire("hs.ipc")\n' > "$T/init.lua"; echo "old" > "$T/medusa_widget/status.py"
+OLD_SUM="$(shasum "$T/init.lua" | cut -d' ' -f1)"; W_SUM="$(find "$T/medusa_widget" -type f -exec shasum {} \; | sort)"
+bash "$HERE/install.sh" "$HERE/personas/medusa" --bot "Medusa" --tasks-file "~/somewhere/tasks.json" --target "$T" --force > "$TMP/install.log" 2>&1
+check "install: succeeded" grep -q "Test install done" "$TMP/install.log"
+check "install: backed up the old init.lua" bash -c "ls '$T'/init.lua.familiar-backup-* >/dev/null"
+check "install: medusa_widget untouched" test "$W_SUM" = "$(find "$T/medusa_widget" -type f -exec shasum {} \; | sort)"
+check "install: tasks.file set in the installed persona only" $PY -c "import json,sys,os; d=json.load(open(sys.argv[1])); assert d['tasks']['file']==os.path.expanduser('~/somewhere/tasks.json'), d['tasks']" "$T/familiar/personas/medusa/persona.json"
+check "install: repo persona unchanged" $PY -c "import json,sys; assert json.load(open(sys.argv[1]))['tasks']['file']==''" "$HERE/personas/medusa/persona.json"
+check "install: all core files copied" bash -c "for f in familiar.lua familiar_tasks.lua status.py tasks.py; do test -f '$T/familiar/core/'\$f || exit 1; done"
+check "install: new init.lua compiles" luac -p "$T/init.lua"
+bash "$HERE/install.sh" "$HERE/personas/medusa" --target "$T" --force > /dev/null 2>&1
+check "reinstall: no second backup" test "$(ls "$T"/init.lua.familiar-backup-* | wc -l | tr -d ' ')" = 1
+bash "$HERE/uninstall.sh" --target "$T" > /dev/null 2>&1
+check "uninstall: old init.lua restored byte for byte" test "$OLD_SUM" = "$(shasum "$T/init.lua" | cut -d' ' -f1)"
+check "uninstall: familiar folder removed, medusa_widget still there" bash -c "! test -e '$T/familiar' && test '$W_SUM' = \"\$(find '$T/medusa_widget' -type f -exec shasum {} \; | sort)\""
+
+echo
+echo "$PASS passed, $FAIL failed"
+[ "$FAIL" = 0 ]
