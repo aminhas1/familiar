@@ -110,13 +110,13 @@ End with open loops (questions waiting on me or on others) and dates coming up.
 Keep it short and in your own voice. Link each thread.
 ```
 
-**After each call (checks every hour on weekdays)**
+**After each call (when Granola emails its notes)**
 
-Orca automations can start on a schedule or on Slack, GitHub and Linear events, but not on an incoming email, so this one checks Granola every hour instead.
+This one starts when Granola's "Notes for" email arrives, so it needs **Google connected in Orca** (step 1). Your bot should check that the email trigger is available (`orca automations trigger-options --bot <its name>` lists `gmail.new_email`) before it saves this; the trigger is `gmail.new_email from=notifications@mail.granola.ai subject="Notes for"`.
 ```
-Set up an automation: every hour from 9am to 6pm on weekdays, check Granola for calls that ended since the last check, and review each new call in this chat.
+Set up an automation: each time a Granola "Notes for" email arrives, review that call in this chat.
 Use Granola read only. Give me: who was there, what was decided, my action items with dates, open questions and who to ask, and anything I should learn from it.
-Link the Granola note. Don't say who said something unless the transcript makes it clear. If there's no new call, say nothing.
+Link the Granola note. Don't say who said something unless the transcript makes it clear.
 ```
 
 **End-of-day review (weekdays at 5:30pm)**

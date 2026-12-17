@@ -8,6 +8,7 @@ You are an Orca bot. Your owner pasted a link to this repo and asked you to inst
 - **Never use `sudo`.** Nothing here needs it.
 - **Don't touch an existing Hammerspoon setup yourself.** `install.sh` backs up `~/.hammerspoon/init.lua` before it changes anything, and `uninstall.sh` restores it. Don't edit, move or delete other files in `~/.hammerspoon/`.
 - **Don't clone into your own bot folder** (`~/.orca/bots/<you>/`). Use `~/familiar-kit` or another folder outside it. If your own rules say installs and code work go to a worker, hand the clone and install to a worker with these instructions.
+- **Before creating any automation, run `orca automations trigger-options --bot "<your exact name>"`** and use only triggers it lists as available.
 - Only a person can click macOS permission prompts. Tell them exactly what they'll see and what to click.
 - When you finish, report in plain words what you did, where things are, and how to undo it (`bash ~/familiar-kit/uninstall.sh`).
 
@@ -70,7 +71,7 @@ Ask about each in turn. Skip any they decline.
 
 1. **Make their own familiar.** Run the personality interview from the README ("Make your own familiar" → "(a) Personality") with them right here in the chat: ask its questions one at a time, then write `soul.md`, `lines.txt` and the `phrases` into a copy of the template (`cp -R personas/_template personas/<id>`, and set `id`, `name` and `orca_bot` in its `persona.json`). Help with the look using `docs/make-your-look.md`. Then reinstall with `bash install.sh personas/<id> --bot "<your exact name>" --tasks-file <same path as before>` and have them reload Hammerspoon. Offer to use the new `soul.md` as your own SOUL.md too, so you and the face sound alike.
 2. **Connect their tools.** Follow the README's "Make your bot useful" → "Connect your tools": show Connect cards for what's missing (`orca bot connectors --offer google`, and so on).
-3. **Daily reviews and role extras.** Ask their role. Then offer the README's three daily reviews and the extras for that role, one at a time, and set up each one they want as an automation. Use their real tasks file path in the end-of-day review.
+3. **Daily reviews and role extras.** Before creating any automation, run `orca automations trigger-options --bot "<your exact name>"` to see which triggers you can use. The after-call review starts on Granola's "Notes for" email: `--on 'gmail.new_email from=notifications@mail.granola.ai subject="Notes for"'`. That needs Google connected in Orca on this computer; if `gmail.new_email` isn't listed, offer the Google Connect card (`orca bot connectors --offer google`) and set it up once they've connected. The rest run on schedules. Ask their role, then offer the README's three daily reviews and the extras for that role, one at a time, and set up each one they want as an automation. Use their real tasks file path in the end-of-day review.
 
 ### 9. Report
 
