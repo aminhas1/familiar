@@ -105,6 +105,28 @@ assert new["title"] == 'Call Sam\'s office </script> "now"' and new["group"] == 
 assert new["id"].startswith("u-") and new["id"] != "u-20261217-01" and new["order"] == 30
 assert list(new) == ["id","title","group","due","dueLabel","why","who","source","notes","done","doneAt","createdBy","order"]
 EOF
+echo "tasks.py: delete (tombstone) and undo"
+cp "$TMP/sample.json" "$TMP/d.json"
+OUT="$($PY "$TASKS" apply "$TMP/d.json" '{"type":"delete","key":"u-20261217-01"}')"
+check "delete: hidden from the list, today count drops 2 -> 1, badge 3 -> 2" $PY -c "import json,sys; d=json.loads(sys.argv[1]); assert all(t['key']!='u-20261217-01' for t in d['tasks']) and d['badge']==2" "$OUT"
+check "delete: not in the morning bubble" $PY -c "import json,sys; d=json.loads(sys.argv[1]); assert not any(m.startswith('Book a desk') for m in d['morning']), d['morning']" "$OUT"
+check "delete: stays in the file with deleted:true and deletedAt, other fields kept" $PY -c "
+import json,sys; d=json.load(open(sys.argv[1])); t=[x for x in d['tasks'] if x.get('id')=='u-20261217-01'][0]
+assert t['deleted'] is True and t['deletedAt'][:4].isdigit() and t['title']=='Book a desk for Thursday' and list(t)[-2:]==['deleted','deletedAt']
+assert len(d['tasks'])==8" "$TMP/d.json"
+OUT="$($PY "$TASKS" apply "$TMP/d.json" '{"type":"delete","key":"m-20261217-02"}')"
+check "delete a bot task that's overdue: overdue count 1 -> 0" $PY -c "import json,sys; d=json.loads(sys.argv[1]); assert d['overdue']==0 and d['badge']==1" "$OUT"
+$PY "$TASKS" apply "$TMP/d.json" '{"type":"delete","key":"#7","title_check":"No id task"}' >/dev/null
+check "delete an id-less task by its #key" $PY -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['tasks'][7].get('deleted') is True" "$TMP/d.json"
+mkdir -p "$TMP/pd"; cp -R "$HERE/personas/medusa/." "$TMP/pd/"
+$PY -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); d['tasks']['file']=sys.argv[2]; json.dump(d,open(p,'w'))" "$TMP/pd/persona.json" "$TMP/d.json"
+check "delete: dropdown count excludes deleted tasks (· 1 today, no overdue)" bash -c "$PY '$HERE/core/status.py' '$TMP/pd' '$TMP/orca' open 0 | grep -q '>☑ My tasks · 1 today</button>'"
+OUT="$($PY "$TASKS" apply "$TMP/d.json" '{"type":"undelete","key":"u-20261217-01"}')"
+check "undo: the task is back and counted again" $PY -c "import json,sys; d=json.loads(sys.argv[1]); assert any(t['key']=='u-20261217-01' for t in d['tasks']) and d['badge']==2" "$OUT"
+check "undo: deleted/deletedAt removed, key order as before" $PY -c "
+import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2]))
+x=[t for t in a['tasks'] if t.get('id')=='u-20261217-01'][0]; y=[t for t in b['tasks'] if t.get('id')=='u-20261217-01'][0]
+assert x==y and list(x)==list(y)" "$TMP/sample.json" "$TMP/d.json"
 check "apply: no temp files left behind" bash -c "! ls -A '$TMP' | grep -q '^\.tasks-'"
 
 echo "tasks.py: missing and broken files"
@@ -195,6 +217,30 @@ EOF
   check "big view header is visible in the render" bash -c "printf '%s' \"\$1\" | grep -q 'class=\"about\" id=\"about\">Every task with its details'" _ "$DOM"
   render "$TMP/drop-count.html" 320 460 "$SH/dropdown-button.png" "" >/dev/null
   if [ -n "${SHOTS:-}" ]; then cp "$TMP/drop-count.html" "$SH/dropdown.html"; fi
+  DOM="$(render "$TMP/compact.html" 340 500 "$SH/tasks-delete-undo.png" "window.__m=[];window.webkit={messageHandlers:{familiartasks:{postMessage:m=>window.__m.push(m)}}};
+    document.querySelector('[data-k=\"u-20261217-01\"]').dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));
+    document.querySelector('[data-k=\"u-20261217-01\"] [data-del]').click();
+    window.__gone=!document.querySelector('[data-k=\"u-20261217-01\"]');
+    window.__toast=getComputedStyle(document.getElementById('toast')).display;
+    const pre=document.createElement('pre');pre.id='msgs';pre.style.display='none';pre.textContent=JSON.stringify({m:window.__m,gone:window.__gone,toast:window.__toast,txt:document.getElementById('toastt').textContent});document.body.appendChild(pre);
+    setTimeout(()=>{},0);")"
+  MSGS="$(printf '%s' "$DOM" | $PY -c "import sys,re,html; m=re.search(r'<pre id=\"msgs\"[^>]*>(.*?)</pre>', sys.stdin.read(), re.S); print(html.unescape(m.group(1)) if m else '')")"
+  check "compact trash icon: posts delete, hides the row, shows the Undo toast" $PY - "$MSGS" <<'EOF'
+import json, sys
+r = json.loads(sys.argv[1])
+assert r["m"] == [{"type": "delete", "key": "u-20261217-01"}], r["m"]
+assert r["gone"] is True and r["toast"] == "flex" and "Book a desk" in r["txt"], r
+EOF
+  DOM="$(render "$TMP/big.html" 760 600 "$TMP/del-big.png" "window.__m=[];window.webkit={messageHandlers:{familiartasks:{postMessage:m=>window.__m.push(m)}}};
+    window.select('m-20261217-03'); document.getElementById('edel').click(); document.getElementById('undo').click();
+    const pre=document.createElement('pre');pre.id='msgs';pre.style.display='none';pre.textContent=JSON.stringify({m:window.__m,toast:getComputedStyle(document.getElementById('toast')).display});document.body.appendChild(pre);")"
+  MSGS="$(printf '%s' "$DOM" | $PY -c "import sys,re,html; m=re.search(r'<pre id=\"msgs\"[^>]*>(.*?)</pre>', sys.stdin.read(), re.S); print(html.unescape(m.group(1)) if m else '')")"
+  check "big view Delete button, then Undo: posts delete then undelete, toast hides" $PY - "$MSGS" <<'EOF'
+import json, sys
+r = json.loads(sys.argv[1])
+assert [x["type"] for x in r["m"]] == ["delete", "undelete"] and all(x["key"] == "m-20261217-03" for x in r["m"]), r
+assert r["toast"] == "none", r
+EOF
   DOM="$(render "$TMP/broken.html" 340 500 "$SH/tasks-broken.png" "")"
   check "broken render: error row, add box disabled" bash -c "printf '%s' \"\$1\" | grep -q 'class=\"err\"' && printf '%s' \"\$1\" | grep -q 'id=\"addq\" autocomplete=\"off\" disabled'" _ "$DOM"
   if [ -n "${SHOTS:-}" ]; then cp "$TMP/compact.html" "$SH/tasks-compact.html"; cp "$TMP/big.html" "$SH/tasks-big.html"; cp "$TMP/broken.html" "$SH/tasks-broken.html"; fi

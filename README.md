@@ -70,8 +70,8 @@ You can change these in your persona's `persona.json`.
 Your familiar keeps a small task list that you and your bot share.
 
 - **Open it:** right-click the face (or Control-click), press **⌃ ⌥ T**, or use the tasks button in the dropdown. It slides out beside the face. Click anywhere else or press **Esc** to close it.
-- **Use it:** tick the box when something's done. Click a task to see why it's there, who it involves, where it came from (click the link) and your notes. Type in the box at the bottom and press Return to add a task for today.
-- **Bigger view:** the ⤢ button opens a larger window with every task and its details: the list on the left, the whole task on the right. Write notes there (they save as you type) and change the group or due date. ✕ or **Esc** closes it; ⤡ goes back to the small panel.
+- **Use it:** tick the box when something's done. Click a task to see why it's there, who it involves, where it came from (click the link) and your notes. Type in the box at the bottom and press Return to add a task for today. Don't need a task (even one your bot added)? Hover over it and click the trash icon; **Undo** shows for a few seconds.
+- **Bigger view:** the ⤢ button opens a larger window with every task and its details: the list on the left, the whole task on the right. Write notes there (they save as you type) and change the group or due date, or **Delete** the task. ✕ or **Esc** closes it; ⤡ goes back to the small panel.
 - **The count:** the dropdown's **☑ My tasks** button shows how many tasks are open for today (and how many are overdue), and opens the list. The face itself only shows the red/green status dot. Once a day, the first quiet moment after 8am, your familiar names up to three of today's tasks in a bubble.
 - **Where it lives:** `~/.familiar/<persona id>/tasks.json` unless you chose another file at install with `--tasks-file /path/to/tasks.json`. Edits made to the file by anything else show up live.
 
@@ -106,9 +106,10 @@ Your familiar keeps a small task list that you and your bot share.
 - `done` and `doneAt` (an ISO time) are set when you tick a task. Done tasks show in a folded "Done" list for 7 days.
 - `order` sorts tasks within a group, lowest first.
 - Ids starting with `m-` are the bot's, `u-` are yours. Any other fields you add are kept.
+- **Deleted tasks stay in the file as tombstones; bots must not re-add them.** Deleting sets `"deleted": true` and `"deletedAt": "<ISO time>"` on the task instead of removing it, and the panel hides it everywhere (lists, counts, the morning bubble). Undo removes those two fields again. Before adding a task, check that no task with the same id or the same title is already in the file, deleted or not.
 - Write the whole file at once (write a temporary file, then rename it over the old one), so the panel never sees half a file. If the file isn't valid JSON, the panel shows an error and won't touch it until it's fixed.
 
-**For Orca bots:** to add a task for your owner, read the tasks file, append a task with a new `m-YYYYMMDD-NN` id, `createdBy` set to your name in lowercase and `done: false`, keep every existing task and field as it is, and write the file back atomically (temp file + rename). Don't change or delete tasks with `u-` ids, and don't undo the owner's ticks or notes.
+**For Orca bots:** to add a task for your owner, read the tasks file, append a task with a new `m-YYYYMMDD-NN` id, `createdBy` set to your name in lowercase and `done: false`, keep every existing task and field as it is, and write the file back atomically (temp file + rename). Don't change or delete tasks with `u-` ids, don't undo the owner's ticks or notes, and never re-add or un-delete a task the owner deleted (`"deleted": true`): that tombstone means "not wanted".
 
 ---
 

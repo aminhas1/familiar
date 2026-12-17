@@ -118,8 +118,13 @@ def norm(t, i):
     }
 
 
+def live(raw):
+    """Tasks to show: deleted ones stay in the file as tombstones but never appear (lists, counts, morning bubble)."""
+    return [norm(t, i) for i, t in enumerate(raw) if isinstance(t, dict) and not t.get("deleted")]
+
+
 def summary(doc, err, path):
-    tasks = [norm(t, i) for i, t in enumerate(doc["tasks"]) if isinstance(t, dict)] if doc else []
+    tasks = live(doc["tasks"]) if doc else []
     tdy = today()
     open_today = [t for t in tasks if not t["done"] and t["group"] == "today"]
     overdue = [t for t in tasks if not t["done"] and t["due"] and t["due"] < tdy]
@@ -171,6 +176,15 @@ def apply_op(doc, op):
     t = find(doc, s(op.get("key") or op.get("id")), op.get("title_check"))
     if t is None:
         return "That task isn't in the file any more."
+    if kind == "delete":
+        # a tombstone, not a removal: review automations use it to avoid adding the same task again
+        t["deleted"] = True
+        t["deletedAt"] = now_iso()
+        return None
+    if kind == "undelete":
+        t.pop("deleted", None)
+        t.pop("deletedAt", None)
+        return None
     if kind == "toggle":
         done = bool(op.get("done"))
         t["done"] = done
@@ -273,7 +287,12 @@ h2{{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--m
 .row{{display:flex;align-items:flex-start;gap:8px;padding:6px 6px;margin:0 -4px;border-radius:7px;cursor:pointer}}
 .row:hover{{background:var(--surface)}} .row.sel{{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent)}}
 .cb{{flex:0 0 auto;width:15px;height:15px;margin-top:1px;border:1.5px solid var(--mute);border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--bg)}}
-.cb:hover{{border-color:var(--accent)}} .done .cb{{background:var(--accent-dark);border-color:var(--accent-dark);color:var(--fg)}}
+.cb:hover{{border-color:var(--accent)}}
+.del{{flex:0 0 auto;visibility:hidden;border:0;background:none;color:var(--mute);cursor:pointer;padding:1px 2px;margin-top:1px;line-height:0;border-radius:5px}}
+.row:hover .del{{visibility:visible}} .del:hover{{color:var(--red)}}
+#toast{{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:var(--surface);border:1px solid var(--ring);color:var(--fg);border-radius:10px;padding:7px 8px 7px 12px;font-size:12px;display:none;align-items:center;gap:10px;box-shadow:0 6px 18px rgba(0,0,0,.45);max-width:88%;z-index:5}}
+#toast span{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}} #toast button{{border:0;border-radius:7px;background:var(--accent-dark);color:#fff;font:600 11.5px -apple-system,system-ui,sans-serif;padding:4px 10px;cursor:pointer}}
+.btn.danger{{background:none;color:var(--mute);border:1px solid var(--line)}} .btn.danger:hover{{color:#fff;background:var(--red);filter:none}} .done .cb{{background:var(--accent-dark);border-color:var(--accent-dark);color:var(--fg)}}
 .tt{{flex:1;min-width:0;word-wrap:break-word}} .done .tt{{color:var(--mute);text-decoration:line-through}}
 .mine{{color:var(--mute);font-size:10px;margin-left:4px}}
 .chip{{flex:0 0 auto;font-size:10.5px;padding:1px 7px;border-radius:9px;background:var(--button);color:var(--mute);white-space:nowrap;margin-top:1px}}
@@ -312,7 +331,7 @@ textarea{{width:100%;min-height:160px;resize:vertical;font-size:12.5px;line-heig
 <div class="panel">
  <div class="ph"><div><b id="ttl"></b>{'<div class="about" id="about"></div>' if mode == 'big' else ''}<div class="sub" id="sub"></div></div>
   <div class="hbs">{'<button class="hb" id="shrink" title="Back to the small panel">⤡</button><button class="hb" id="x" title="Close (Esc)">✕</button>' if mode == 'big' else '<button class="hb" id="grow" title="Open the bigger view">⤢</button><button class="hb" id="x" title="Close (Esc)">✕</button>'}</div></div>
- <div id="err"></div><div class="flash" id="flash"></div>
+ <div id="err"></div><div class="flash" id="flash"></div><div id="toast" role="status"><span id="toastt"></span><button id="undo">Undo</button></div>
  <div class="body"><div class="left"><div class="list" id="list"></div>
   <form class="add" id="addf"><input id="addq" autocomplete="off"><button title="Add to Today">+</button></form></div>
   {'<div class="pane" id="pane"></div>' if mode == 'big' else ''}</div>
@@ -339,11 +358,12 @@ function chip(t){{
   const cls=late?'chip late':(t.due===td?'chip today':'chip');
   return '<span class="'+cls+'" title="'+esc(late?'Overdue: was due '+t.due:(t.due?'Due '+t.due:''))+'">'+esc(late?'⚠ '+label:label)+'</span>';
 }}
+const TRASH='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v4.5M9.2 6.5v4.5"/></svg>';
 const byOrder=(a,b)=>(a.order-b.order)||a.title.toLowerCase().localeCompare(b.title.toLowerCase());
 function rowHtml(t){{
   const cls='row'+(t.done?' done':'')+((MODE==='big'&&sel===t.key)?' sel':'');
   const by=t.createdBy==='owner'?'<span class="mine" title="You added this">· you</span>':'';
-  let h='<div class="'+cls+'" data-k="'+esc(t.key)+'"><div class="cb" data-cb="1" title="'+(t.done?'Not done':'Done')+'">'+(t.done?'✓':'')+'</div><div class="tt">'+esc(t.title)+by+'</div>'+chip(t)+'</div>';
+  let h='<div class="'+cls+'" data-k="'+esc(t.key)+'"><div class="cb" data-cb="1" title="'+(t.done?'Not done':'Done')+'">'+(t.done?'✓':'')+'</div><div class="tt">'+esc(t.title)+by+'</div>'+chip(t)+(D.ok?'<button class="del" data-del="1" title="Delete">'+TRASH+'</button>':'')+'</div>';
   if(MODE!=='big'&&open===t.key)h+=detHtml(t);
   return h;
 }}
@@ -388,7 +408,8 @@ function renderPane(){{
   const opts=GROUPS.map(([g,l])=>'<option value="'+g+'"'+(t.group===g?' selected':'')+'>'+esc(l)+'</option>').join('');
   let h='<h1>'+esc(t.title)+'</h1><div class="ctl"><label>Group <select id="eg"'+(D.ok?'':' disabled')+'>'+opts+'</select></label>'+
     '<label>Due <input type="date" id="ed" value="'+esc(t.due)+'"'+(D.ok?'':' disabled')+'></label>'+chip(t)+
-    '<button class="btn'+(t.done?'':' go')+'" id="edone"'+(D.ok?'':' disabled')+'>'+(t.done?'Mark not done':'Mark done')+'</button></div>';
+    '<button class="btn'+(t.done?'':' go')+'" id="edone"'+(D.ok?'':' disabled')+'>'+(t.done?'Mark not done':'Mark done')+'</button>'+
+    '<button class="btn danger" id="edel"'+(D.ok?'':' disabled')+'>Delete</button></div>';
   const f=(k,v,raw)=>{{if(v)h+='<div class="k">'+k+'</div><div class="v">'+(raw?v:esc(v))+'</div>'}};
   f('Why',t.why);f('Who',t.who);f('Source',srcHtml(t),true);
   h+='<div class="k">Notes <span class="saved" id="saved"></span></div><textarea id="en" placeholder="Anything you want to remember about this…"'+(D.ok?'':' disabled')+'>'+esc(t.notes)+'</textarea>';
@@ -397,6 +418,7 @@ function renderPane(){{
   $('eg').onchange=e=>change(t,{{group:e.target.value}});
   $('ed').onchange=e=>change(t,{{due:e.target.value}});
   $('edone').onclick=()=>toggle(t);
+  $('edel').onclick=()=>del(t);
   const n=$('en'); let tm=null;
   const save=()=>{{clearTimeout(tm);if(n.value!==t.notes){{change(t,{{notes:n.value}},true);$('saved').textContent='Saved'}}}};
   n.oninput=()=>{{$('saved').textContent='…';clearTimeout(tm);tm=setTimeout(save,900)}};
@@ -405,6 +427,21 @@ function renderPane(){{
 function change(t,fields,quiet){{Object.assign(t,fields);if('due' in fields&&!('dueLabel' in fields))t.dueLabel='';
   post(msg(t,{{type:'update',fields}})); if(!quiet)render()}}
 function msg(t,m){{m.key=t.key; if(!t.id)m.title_check=t.title; return m}}
+// delete: hide it now, keep it in the file as a tombstone, offer Undo for 6 seconds
+let toastT=null, undoMsg=null;
+function del(t){{
+  if(!D.ok)return;
+  post(msg(t,{{type:'delete'}}));
+  undoMsg=msg(t,{{type:'undelete'}});
+  D.tasks=D.tasks.filter(x=>x.key!==t.key);
+  if(open===t.key)open=null;
+  if(sel===t.key){{const n=D.tasks.filter(x=>!x.done).sort(byOrder)[0];sel=n?n.key:null}}
+  $('toastt').textContent='Deleted “'+t.title+'”';
+  $('toast').style.display='flex';
+  clearTimeout(toastT); toastT=setTimeout(()=>{{$('toast').style.display='none';undoMsg=null}},6000);
+  render();
+}}
+$('undo').onclick=()=>{{if(undoMsg){{post(undoMsg);if(MODE==='big')sel=undoMsg.key;undoMsg=null}}clearTimeout(toastT);$('toast').style.display='none'}};
 function toggle(t){{t.done=!t.done;t.doneAt=t.done?new Date().toISOString():'';post(msg(t,{{type:'toggle',done:t.done}}));render()}}
 $('list').addEventListener('click',ev=>{{
   const a=ev.target.closest('[data-url]'); if(a){{post({{type:'url',url:a.dataset.url}});return}}
@@ -413,6 +450,7 @@ $('list').addEventListener('click',ev=>{{
   const r=ev.target.closest('.row'); if(!r)return;
   const t=D.tasks.find(x=>x.key===r.dataset.k); if(!t)return;
   if(ev.target.closest('[data-cb]')){{if(D.ok)toggle(t);return}}
+  if(ev.target.closest('[data-del]')){{del(t);return}}
   if(MODE==='big'){{sel=t.key}}else{{open=open===t.key?null:t.key}}
   render();
 }});
@@ -444,7 +482,7 @@ def count(path):
     try:
         with open(path, encoding="utf-8") as fh:
             doc = json.load(fh)
-        tasks = [norm(t, i) for i, t in enumerate(doc.get("tasks", [])) if isinstance(t, dict)]
+        tasks = live(doc.get("tasks", []))
     except Exception:
         return {"ok": False, "today": 0, "overdue": 0}
     tdy = today()

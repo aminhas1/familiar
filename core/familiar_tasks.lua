@@ -188,7 +188,7 @@ function T.attach(ctx)
       if scheme and scheme:lower() ~= "javascript" then
         self.close(); hs.urlevent.openURL(b.url)
       end
-    elseif b.type == "toggle" or b.type == "add" or b.type == "update" then
+    elseif b.type == "toggle" or b.type == "add" or b.type == "update" or b.type == "delete" or b.type == "undelete" then
       apply(b)
     end
   end
