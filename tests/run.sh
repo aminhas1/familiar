@@ -165,7 +165,7 @@ sed -e "s/TODAY/$TODAY/" -e "s/RECENT/$RECENT/" "$HERE/tests/sample_tasks.json" 
 cp "$TMP/sample.json" "$TMP/t.json"
 OUT="$($PY "$TASKS" load "$TMP/t.json")"
 check "load: ok, badge = 2 today + 1 overdue = 3" $PY -c "import json,sys; d=json.loads(sys.argv[1]); assert d['ok'] and d['badge']==3 and d['overdue']==1, d['badge']" "$OUT"
-check "load: morning names up to 3 Today tasks in order" $PY -c "import json,sys; d=json.loads(sys.argv[1]); m=d['morning']; assert len(m)==2 and m[0].startswith('Read Darby') and m[1].startswith('Book'), m" "$OUT"
+check "load: morning names up to 3 Today tasks in order" $PY -c "import json,sys; d=json.loads(sys.argv[1]); m=d['morning']; assert len(m)==2 and m[0].startswith('Read Riley') and m[1].startswith('Book'), m" "$OUT"
 check "load: output has no raw < (safe for evaluateJavaScript)" bash -c "! printf '%s' '$(printf '%s' "$OUT" | tr -d "'")' | grep -q '<'"
 check "load: unknown group goes to later, missing id gets a #key" $PY -c "import json,sys; d=json.loads(sys.argv[1]); t=d['tasks'][-1]; assert t['group']=='later' and t['key']=='#7'" "$OUT"
 

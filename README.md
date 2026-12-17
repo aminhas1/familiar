@@ -1,5 +1,25 @@
 # Familiar
 
+## The easy way
+
+Already have Orca and your own bot? Paste this into your bot's **Home chat** and it does the rest with you:
+
+```text
+Install Familiar for me: https://github.com/aminhas1/familiar. Follow INSTALL-WITH-ORCA.md in that repo, ask me before installing anything, and walk me through each step.
+```
+
+Prefer to do it yourself? Keep reading.
+
+## Order of things
+
+1. [ ] [Set up Orca and your own bot](#step-0-set-up-orca)
+2. [ ] [Connect your tools and set up daily reviews](#make-your-bot-useful-connect-your-tools-and-set-up-daily-reviews)
+3. [ ] [Install Hammerspoon](#then-install-hammerspoon-free)
+4. [ ] [Install Familiar, with Medusa as the starter](#install-with-medusa-as-the-starter)
+5. [ ] [Make your own familiar](#make-your-own-familiar) (optional, any time later)
+
+---
+
 Familiar puts a small animated character on your Mac desktop that shows what your Orca bot is up to: a red dot when something needs you, a green dot when new results are in, and the odd speech bubble in the character's own voice. Click it for a list of what needs you, what's new and what's running, or type (or say) a question that goes straight to your bot.
 
 <!-- Screenshot / GIF goes here: docs/familiar.gif -->
@@ -9,15 +29,157 @@ It comes with **Medusa** as the starter character: a deadpan ancient goddess wit
 
 ---
 
-## Before you start: install Orca and create your own bot
+## Step 0: Set up Orca
 
-Familiar is a desktop face for an **Orca bot**. It doesn't do any work itself: it shows what your bot is doing and passes your questions to it. Without Orca and a bot of your own, it has nothing to show.
+Familiar is a desktop face for an **Orca bot**. Orca is a Mac app where you keep AI helpers ("bots") that work for you: each bot has a name, a personality and its own chat. Familiar doesn't do any work itself: it shows what your bot is doing and passes your questions to it. Without Orca and a bot of your own, it has nothing to show.
 
-1. **Install Orca.** Get the installer from the link your team shared, drag **Orca** into your **Applications** folder, and open it.
-2. **Sign in** when Orca asks.
-3. **Create a bot.** In Orca, make a new bot and give it a name. Calling it **Medusa** makes the next steps a little shorter, but any name works.
-4. **Write down the bot's exact name**, with the same capitals and spaces. Familiar uses it to find the bot's Home chat.
-5. Leave Orca open.
+You don't need to be technical for any of this. It takes about 10 minutes.
+
+### 1. Download Orca
+
+1. Go to **https://orca.dev/download**.
+2. Under **macOS**, pick the download that matches your Mac:
+   - **Apple Silicon DMG** if your Mac has an M1, M2, M3 or newer chip (most Macs from 2021 on).
+   - **Intel DMG** for older Macs.
+   - Not sure? Click the Apple menu (top left of the screen) → **About This Mac**. If it says **Chip: Apple M…**, pick Apple Silicon. If it says **Processor: … Intel**, pick Intel.
+
+### 2. Install and open it
+
+1. Open the downloaded file (it's in your **Downloads** folder, named like `orca-macos-arm64.dmg`).
+2. In the window that opens, drag **Orca** into the **Applications** folder.
+3. Open **Applications** in Finder and double-click **Orca**. If macOS asks *"Are you sure you want to open it?"*, click **Open**.
+
+### 3. Sign in
+
+<!-- TODO: verify the first-launch sign-in screen on a fresh Mac (what it asks for and which account options it offers). Verified so far: Orca has Sign in / Sign out in its account menu, and Slack, GitHub, Linear and webhook connections need "Orca Cloud" sign-in. -->
+When Orca asks you to sign in, follow its steps. If it doesn't ask, you can sign in later from Orca's account menu (it has **Sign in** and **Sign out**). Being signed in is what lets your bot connect to things like Slack, GitHub and Linear later.
+
+<!-- TODO: verify how a brand-new user connects the AI agent a bot runs on (for example signing in to Claude). Orca runs bots on your own subscription (Claude Code, Codex and others), so the person needs one of those signed in; confirm the exact screens. -->
+Orca's bots run on an AI subscription you already have (for example Claude). If Orca asks you to choose or sign in to one, pick the one your team uses and sign in.
+
+### 4. Create your own bot and pick its name
+
+<!-- TODO: verify the exact click-path on screen. Verified from Orca 1.4.312's own UI text: the left sidebar has a "Bots" section with a "New bot" option ("New bot or group", then "Start from scratch" or "Browse templates"); the New bot window has "Name", "Who it is and what it does" and "Create"; each bot has a "Home Chat". -->
+1. In Orca's left sidebar, find the **Bots** section and choose **New bot** (it may be behind a **+** button labelled *New bot or group*). Choose **Start from scratch**.
+2. **Name:** type your bot's name. Calling it **Medusa** makes the Familiar install a little shorter, but any name works.
+3. **Who it is and what it does:** one sentence, for example *"I keep my owner's daily work moving and tell them what needs them."* This becomes the first line of the bot's personality file (its SOUL.md); you'll replace it with a full personality later.
+4. Click **Create**.
+5. **Write down the bot's exact name**, with the same capitals and spaces. You'll give it to the Familiar installer as `--bot "Exact Name"`, and **it must match exactly** ("Medusa" and "medusa" are different bots to Familiar). Familiar uses it to find your bot's Home chat.
+
+### 5. Find your bot's Home chat
+
+Every bot has one main conversation called its **Home chat**. It's listed under your bot's name in the **Bots** section of the left sidebar. This is where you talk to your bot, and where it reports back. When you type in Familiar's ask box, your message lands here.
+
+### 6. Give your bot its personality
+
+Your bot's personality lives in a file called **SOUL.md**. Familiar comes with a matching personality for each character (`soul.md` in the character's folder), so the bot in Orca and the face on your desktop sound like the same character. You'll do this after installing Familiar: see [Give your Orca bot the same personality](#give-your-orca-bot-the-same-personality).
+
+### Keep Orca running
+
+**Orca must be open for Familiar to work.** The dropdown reads your bot's chats from Orca, and the ask box sends your message through Orca. If Orca is closed, the dropdown says it couldn't read Orca and the ask box can't reach your bot. Orca can stay in the background; it doesn't need to be the front window.
+
+
+## Make your bot useful: connect your tools and set up daily reviews
+
+Familiar is the face; the work happens in your Orca bot. Once your bot exists, connect the things it should read, then give it three standing jobs. This is how Medusa runs her owner's day.
+
+### 1. Connect your tools (in Orca)
+
+Ask your bot in its Home chat: *"What's connected?"* It shows a Connect card for anything missing. Connect what you use:
+
+- **Gmail + Google Calendar**: for the morning email brief and your schedule. Read only is enough.
+- **Granola**: your meeting notes, so it can review each call. Add Granola as a connector in your Claude settings (claude.ai › Settings › Connectors), signed in to the same Granola account.
+- **Slack, Linear, GitHub**: optional, if your work lives there.
+
+<!-- TODO: Granola is not an Orca connector. Verified on the author's Mac: a Claude Code session inside Orca gets Granola from the claude.ai Granola connector. Not verified: whether a new bot sees claude.ai connectors by default. `orca bot tools` says host MCP servers reach a bot only when "Bot settings › Tools" has them on; confirm whether that switch also covers claude.ai connectors. -->
+Granola works only if your bot runs on Claude and Claude is signed in with the same claude.ai account. If your bot says it can't see Granola, open the bot's settings, go to **Tools**, and turn on the tools from your Claude.
+
+Your bot only reads what you connect, and only what your own accounts can already see.
+
+### 2. Paste these to your bot, one at a time
+
+Each one sets up an Orca automation. Change the words in [brackets] to fit you, or leave them as they are. Your bot confirms when and where each will run.
+
+**Morning email brief (weekdays at 8am)**
+```
+Set up an automation: weekdays at 8am, brief me on my email in this chat.
+Use Gmail read only (never send, reply, label or archive anything).
+Look at the last 24 hours (72 on Mondays). Focus on [my manager's / my clients' / my team's] threads and skip newsletters, calendar invites and notifications.
+For each thread that matters: who it's from and who they are, what was asked or decided, what I owe and by when, and one line on what I should do or ask.
+End with open loops (questions waiting on me or on others) and dates coming up.
+Keep it short and in your own voice. Link each thread.
+```
+
+**After each call (checks every hour on weekdays)**
+
+Orca automations can start on a schedule or on Slack, GitHub and Linear events, but not on an incoming email, so this one checks Granola every hour instead.
+```
+Set up an automation: every hour from 9am to 6pm on weekdays, check Granola for calls that ended since the last check, and review each new call in this chat.
+Use Granola read only. Give me: who was there, what was decided, my action items with dates, open questions and who to ask, and anything I should learn from it.
+Link the Granola note. Don't say who said something unless the transcript makes it clear. If there's no new call, say nothing.
+```
+
+**End-of-day review (weekdays at 5:30pm)**
+
+Your Familiar task list is the file you gave `install.sh` with `--tasks-file` (for example `~/.orca/bots/medusa/tasks.json`). If you didn't give one, it's `~/.familiar/medusa/tasks.json` (use your familiar's id instead of `medusa`). Put that path in the last line.
+```
+Set up an automation: weekdays at 5:30pm, review all of today's calls in this chat.
+Use Granola read only. For each call, 3 to 5 lines. Then: my action items, tomorrow's task list, open questions and who to ask.
+Add each new to-do to my Familiar task list (the tasks file my widget shows, at [the path I gave install.sh with --tasks-file]), with why it matters, who's involved and a link to the source, and skip anything I deleted.
+```
+
+### 3. Pick extras for your role
+
+The three reviews above suit anyone. These add-ons are tuned to a role. Paste the ones that fit, or ask your bot: *"I'm a [your role]. Suggest two more automations that would save me time."*
+
+#### Customer success / account management
+
+**Client follow-ups after each call** (add to the after-call review)
+```
+In each call review, if the call was with a client, also give me: what the client asked for, what we promised and by when, any risk or frustration you heard (quote the topic, not the person, unless the transcript makes the speaker clear), and a short draft follow-up email I can edit and send myself. Never send it.
+```
+
+**Weekly account health (Mondays at 9am)**
+```
+Set up an automation: Mondays at 9am, give me an account health check in this chat.
+From last week's email and calls, for each client: last contact, open promises (ours and theirs) with dates, anything blocked, any sign of risk, and the next milestone (onboarding step, training, go-live, renewal).
+Flag clients I haven't heard from in 2 weeks. Sort the riskiest first.
+```
+
+**Meeting prep (weekdays at 7:45am)**
+```
+Set up an automation: weekdays at 7:45am, for each of today's calendar events with someone outside my company, brief me in this chat: who's coming and their role, what we discussed last time, open promises, and the one thing I should get out of the meeting.
+```
+
+#### Product management
+
+**Decision log** (add to the after-call review)
+```
+In each call review, list any product decision made, who made it, and any open product question with the person who can answer it.
+```
+
+**Weekly "what shipped and what's stuck" (Fridays at 3pm)**
+```
+Set up an automation: Fridays at 3pm, from Linear (read only) and this week's calls, tell me what shipped, what's stuck and why, and which decisions are waiting on me.
+```
+
+#### Engineering
+
+**Morning PR and ticket check (weekdays at 9am)**
+```
+Set up an automation: weekdays at 9am, list my open pull requests with their checks and unanswered review comments, reviews requested from me, and Linear tickets assigned to me that changed since yesterday.
+```
+
+#### Sales or partnerships
+
+**Pipeline nudges (weekdays at 8:30am)**
+```
+Set up an automation: weekdays at 8:30am, from email and calls, list prospects waiting on a reply from me, promised next steps due this week, and any thread that went quiet for more than 7 days, with a one-line suggested nudge for each.
+```
+
+**Rules that keep it safe, whatever the role:** read only by default; draft, never send; never put client or customer data anywhere outside your own tools.
+
+**Tip:** the first few briefs will be too long or too short. Just tell your bot ("shorter", "skip X", "always include Y"); it remembers.
 
 ## Then: install Hammerspoon (free)
 
@@ -39,9 +201,10 @@ cd familiar
 bash install.sh personas/medusa --bot "Your bot's exact name"
 ```
 
-- Replace `Your bot's exact name` with the name from step 4 above, keeping the quotes. If your bot is called **Medusa**, you can leave off `--bot "…"` entirely.
+- Replace `Your bot's exact name` with your bot's name from [Step 0](#4-create-your-own-bot-and-pick-its-name), exactly as it appears in Orca (capitals and spaces count), keeping the quotes. If it doesn't match, the ask box can't find your bot's Home chat. If your bot is called **Medusa**, you can leave off `--bot "…"` entirely.
 - If `git` asks to install developer tools, say yes and run the line again. Or skip git: on the GitHub page click **Code → Download ZIP**, unzip it, and use `cd ~/Downloads/familiar-main` instead of the first three lines.
 - Want the task list somewhere particular (for example where your bot already writes it)? Add `--tasks-file /path/to/tasks.json`. Otherwise it lives in `~/.familiar/<persona id>/tasks.json`.
+- Suggested: keep it in your bot's own folder, so the bot finds it easily: `--tasks-file ~/.orca/bots/<your bot's folder>/tasks.json`. Each bot has a folder in `~/.orca/bots/`, named after the bot in lowercase (for a bot called Medusa: `--tasks-file ~/.orca/bots/medusa/tasks.json`). <!-- TODO: verified only for a one-word name; check the folder name Orca uses for a bot name with spaces or capitals in the middle. -->
 - The installer checks for Hammerspoon and Orca and tells you what's missing. If you already had a Hammerspoon setup, it saves a backup first.
 - It also puts a launcher app named after your familiar in your own **Applications** folder (`~/Applications/Medusa.app`, with her face as the icon). Open it from Spotlight, Launchpad or the Dock to bring her back if she's hidden; it starts Hammerspoon too if it isn't running. If an app with that name was already there, the installer moves it to `~/.familiar/launcher-backups/` and `uninstall.sh` puts it back. Don't want the launcher? Add `--no-launcher`.
 
@@ -269,7 +432,7 @@ So the bot and the face on your desktop sound like the same character, give the 
 
 1. In Orca, open your bot's **Home chat**.
 2. Send it: *"Please replace your personality (your SOUL.md) with the text below, exactly as written."* and paste the whole of your `soul.md` underneath.
-3. Your bot saves it to its SOUL.md and uses that voice from then on. (If you'd rather do it by hand, the file lives at `~/.orca/bots/<your bot's name>/SOUL.md`.)
+3. Your bot saves it to its SOUL.md and uses that voice from then on. (If you'd rather do it by hand, the file is `SOUL.md` in your bot's folder in `~/.orca/bots/`, for example `~/.orca/bots/medusa/SOUL.md`.)
 
 For Medusa, use `personas/medusa/soul.md`.
 
@@ -330,6 +493,12 @@ install.sh       copies core + one persona into ~/.hammerspoon/familiar, writes 
                  and makes the ~/Applications/<Name>.app launcher (opens hammerspoon://familiar-show)
 uninstall.sh     undoes that
 tests/run.sh     checks everything without touching your real setup
+INSTALL-WITH-ORCA.md  instructions an Orca bot follows to install Familiar for you
+LICENSE          MIT
 ```
 
 Settings like position and "bubbles off" are saved per persona id, so two familiars never overwrite each other. Testing a change without touching your real setup: `bash install.sh personas/medusa --target "$(mktemp -d)"`, or run all the checks with `bash tests/run.sh`.
+
+## License
+
+Familiar is released under the [MIT License](LICENSE), including the Medusa character art and animations. Copyright (c) 2026 Abeer Minhas.
