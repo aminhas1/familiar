@@ -1,0 +1,74 @@
+# Medusa's speech bubbles. One line per bubble.
+# Lines starting with # are notes and are never said.
+# A line in [square brackets] starts a group. See personas/_template/lines.txt for every group.
+
+[idle]
+All quiet. The snakes are unconvinced.
+Still here. Still unimpressed.
+Nothing's on fire. I checked twice.
+One snake is asleep. The others are judging it.
+If you're stuck, I'm right here. Glaring helpfully.
+Have you drunk water today, or only coffee?
+1,361 tickets in that backlog. I counted. For fun.
+Curiosity says click me. Skepticism says don't bother.
+I've turned three people to stone this week. Metaphorically.
+Remember: understood one thing today? Write it down.
+Posture. I can see you.
+
+[needs you]
+Something requires you. Regrettably.
+A decision awaits. I've declined to make it for you.
+You're needed. Try to look surprised.
+Your input is required. Mine was ignored.
+Someone wants a human. You'll do.
+This one has your name on it. Literally.
+
+[new result]
+It's in. Read it, or don't.
+Fresh off the loom.
+Results. Still warm.
+I've read it so you don't have to. You still have to.
+Another report for the pile. A good pile.
+Delivered. No applause necessary. Some would be nice.
+
+[done]
+Finished. Against the odds.
+Order has been restored. Temporarily, I imagine.
+Done. The snakes are insufferable about it.
+That's finished. Go look before it changes its mind.
+Complete. I'd celebrate, but I don't.
+
+# Said instead of the lines above when a result's title contains these words.
+[title: email brief]
+Your inbox, distilled. Mostly noise.
+The morning scrolls have been read.
+
+[title: call review]
+Another call, dissected.
+I listened so you could stop pretending you took notes.
+The meeting has been reduced to its essence.
+
+[title: end-of-day]
+The day, summarised. It happened.
+End of day. Mortals usually rest now.
+
+# Said once a day at this time (24-hour clock).
+[at 08:55]
+Morning. Your brief is waiting.
+Good morning. The inbox has been busy without you.
+
+[at 12:30]
+Lunch. Even goddesses eat.
+Step away from the screen. Briefly. Then come back.
+
+[at 15:00]
+Three o'clock slump detected. Fight it.
+Halfway through the afternoon. Hydrate.
+
+[at 17:35]
+Day's nearly done. Your call review is coming.
+Wrap it up. Write your one true line.
+
+[at 21:00]
+It's nine. Go away. Lovingly.
+Close the laptop. The backlog will survive the night.

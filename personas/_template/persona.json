@@ -1,0 +1,67 @@
+{
+  "_help": "Fill in the CHANGE ME values. Field-by-field notes are in README.md in this folder. Keys starting with _ are ignored.",
+
+  "id": "my-familiar",
+  "name": "CHANGE ME: the name shown on the widget",
+  "orca_bot": "CHANGE ME: your Orca bot's exact name, same capitals and spaces",
+  "show_other_bots": true,
+
+  "size": 64,
+  "colors": {
+    "bg": "#1e1f24",
+    "fg": "#e8e8ee",
+    "muted": "#9a9aa8",
+    "line": "#33343c",
+    "accent": "#9fb4ff",
+    "accent_dark": "#4a5aa0",
+    "surface": "#282a33",
+    "button": "#30323d",
+    "input": "#25272f",
+    "ring": "#3a3c48",
+    "ring_alert": "#e8b869",
+    "warn": "#e7b768",
+    "red": "#e0645a",
+    "green": "#6ab873"
+  },
+
+  "hotkeys": {
+    "ask": "ctrl+alt+space",
+    "hide_show": "ctrl+alt+m",
+    "bubbles_on_off": "ctrl+alt+b"
+  },
+
+  "bubbles": {
+    "idle_every_min_minutes": 45,
+    "idle_every_max_minutes": 100,
+    "timed_lines_weekdays_only": true,
+    "max_queued": 4
+  },
+
+  "quiet": {
+    "when_these_apps_are_in_front": ["Orca"],
+    "needs_you_still_speaks": true,
+    "mac_notifications": true
+  },
+
+  "close_button": "hide",
+
+  "tasks": {
+    "url": "",
+    "file": "tasks.md",
+    "panel": false
+  },
+
+  "phrases": {
+    "loading": "Loading…",
+    "mood_needs_you": "Something needs you.",
+    "mood_new": "New results are in.",
+    "mood_running": "Work is running.",
+    "mood_idle": "All quiet.",
+    "empty_needs_you": "Nothing needs you right now.",
+    "ask_placeholder": "Ask me… (press Fn twice to talk)",
+    "ask_sent": "Sent to my Home chat. I'll answer there.",
+    "bubbles_off": "Bubbles off.",
+    "bubbles_on": "Bubbles back on.",
+    "no_home_chat": "Couldn't find my Home chat. Is Orca open?"
+  }
+}

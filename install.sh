@@ -1,0 +1,139 @@
+#!/bin/bash
+# Familiar installer.
+#   ./install.sh personas/medusa                 install into ~/.hammerspoon
+#   ./install.sh personas/medusa --target DIR    install into DIR instead (for testing)
+#   ./install.sh personas/medusa --bot "Name"    use your own Orca bot's name instead of the one in persona.json
+#   ./install.sh personas/medusa --force         skip the Hammerspoon / Orca checks
+set -euo pipefail
+
+MARKER="-- Familiar: written by install.sh"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PERSONA=""; TARGET=""; FORCE=0; BOT_OVERRIDE=""
+
+usage() { echo "Usage: ./install.sh <persona-folder> [--bot \"Your Orca bot\"] [--target <dir>] [--force]"; echo "Example: ./install.sh personas/medusa"; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --target) [ $# -ge 2 ] || { usage; exit 1; }; TARGET="$2"; shift 2 ;;
+    --bot) [ $# -ge 2 ] || { usage; exit 1; }; BOT_OVERRIDE="$2"; shift 2 ;;
+    --force) FORCE=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    -*) echo "Unknown option: $1"; usage; exit 1 ;;
+    *) PERSONA="$1"; shift ;;
+  esac
+done
+[ -n "$PERSONA" ] || { usage; exit 1; }
+[ -d "$PERSONA" ] || { echo "✗ No persona folder at: $PERSONA"; exit 1; }
+PERSONA="$(cd "$PERSONA" && pwd)"
+TESTING=0
+if [ -n "$TARGET" ]; then TESTING=1; mkdir -p "$TARGET"; TARGET="$(cd "$TARGET" && pwd)"; else TARGET="$HOME/.hammerspoon"; fi
+
+ok()   { echo "✓ $*"; }
+fail() { echo "✗ $*"; }
+
+# ---------------------------------------------------------------- checks
+problems=0
+if [ -d /Applications/Hammerspoon.app ] || [ -d "$HOME/Applications/Hammerspoon.app" ] || \
+   [ -n "$(mdfind "kMDItemCFBundleIdentifier == 'org.hammerspoon.Hammerspoon'" 2>/dev/null | head -1)" ]; then
+  ok "Hammerspoon is installed"
+else
+  fail "Hammerspoon isn't installed."
+  echo "    Get it free from https://www.hammerspoon.org (Download, unzip, drag Hammerspoon to Applications),"
+  echo "    or run: brew install --cask hammerspoon"
+  problems=1
+fi
+
+ORCA=""
+for c in "/Applications/Orca.app/Contents/Resources/bin/orca" "$HOME/Applications/Orca.app/Contents/Resources/bin/orca" "$(command -v orca 2>/dev/null || true)"; do
+  if [ -n "$c" ] && [ -x "$c" ]; then ORCA="$c"; break; fi
+done
+if [ -n "$ORCA" ]; then
+  ok "Orca is installed ($ORCA)"
+else
+  fail "Orca isn't installed (couldn't find the orca command)."
+  echo "    Install the Orca app, put it in Applications, open it once and sign in. Then run this again."
+  problems=1
+fi
+
+if [ "$problems" = 1 ] && [ "$FORCE" = 0 ]; then
+  echo; echo "Fix the above, then run this again. (Or add --force to install anyway.)"; exit 1
+fi
+
+# ---------------------------------------------------------------- persona
+for f in persona.json avatar.png lines.txt; do
+  [ -f "$PERSONA/$f" ] || { fail "$PERSONA is missing $f. Start from a copy of personas/_template."; exit 1; }
+done
+read_json() { /usr/bin/python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get(sys.argv[2]) or "")' "$PERSONA/persona.json" "$1"; }
+if ! /usr/bin/python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$PERSONA/persona.json" 2>/dev/null; then
+  fail "persona.json has a typo (it isn't valid JSON). Check for a missing comma or quote:"
+  /usr/bin/python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$PERSONA/persona.json" 2>&1 | tail -1 | sed 's/^/    /'
+  exit 1
+fi
+ID="$(read_json id)"; [ -n "$ID" ] || ID="$(basename "$PERSONA")"
+NAME="$(read_json name)"; BOT="$(read_json orca_bot)"
+[ -n "$BOT_OVERRIDE" ] && BOT="$BOT_OVERRIDE"
+if ! [[ "$ID" =~ ^[a-z0-9_-]+$ ]]; then fail "persona.json \"id\" must be lowercase letters, numbers, - or _ (got: $ID)"; exit 1; fi
+if [[ "$NAME$BOT" == *"CHANGE ME"* ]] || [ -z "$BOT" ]; then
+  fail "persona.json still has CHANGE ME in \"name\" or \"orca_bot\". Set them to your familiar's name and your Orca bot's exact name."
+  exit 1
+fi
+ok "Persona: $NAME (id $ID), talks to the Orca bot \"$BOT\""
+
+if [ -n "$ORCA" ] && [ "$TESTING" = 0 ]; then
+  if "$ORCA" bot chats --bot "$BOT" --json >/dev/null 2>&1; then ok "Found the Orca bot \"$BOT\""
+  else echo "! Couldn't reach the Orca bot \"$BOT\" right now. Make sure Orca is open and the name in persona.json matches exactly."; fi
+fi
+
+# ---------------------------------------------------------------- copy
+DEST="$TARGET/familiar"
+mkdir -p "$DEST/core" "$DEST/personas"
+cp "$HERE/core/familiar.lua" "$HERE/core/status.py" "$DEST/core/"
+rm -rf "$DEST/personas/$ID"
+mkdir -p "$DEST/personas/$ID"
+cp -R "$PERSONA/." "$DEST/personas/$ID/"
+if [ -n "$BOT_OVERRIDE" ]; then
+  /usr/bin/python3 - "$DEST/personas/$ID/persona.json" "$BOT_OVERRIDE" <<'PY'
+import json, sys
+p, bot = sys.argv[1], sys.argv[2]
+d = json.load(open(p, encoding="utf-8"))
+d["orca_bot"] = bot
+json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+PY
+fi
+ok "Copied Familiar to $DEST"
+
+# ---------------------------------------------------------------- init.lua
+INIT="$TARGET/init.lua"
+if [ -f "$INIT" ]; then
+  if grep -qF -- "$MARKER" "$INIT"; then
+    ok "Replacing the init.lua an earlier Familiar install wrote"
+  else
+    BACKUP="$INIT.familiar-backup-$(date +%Y%m%d-%H%M%S)"
+    cp "$INIT" "$BACKUP"
+    ok "Backed up your existing init.lua to $(basename "$BACKUP")"
+  fi
+fi
+lua_str() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+cat > "$INIT" <<EOF
+$MARKER on $(date "+%Y-%m-%d %H:%M"). Run uninstall.sh to put your old init.lua back.
+require("hs.ipc")
+local root = "$(lua_str "$DEST")"
+package.path = root .. "/core/?.lua;" .. package.path
+familiar = require("familiar")
+familiar.start({
+  persona = root .. "/personas/$(lua_str "$ID")",
+  core = root .. "/core",
+  orca = "$(lua_str "$ORCA")",
+})
+EOF
+ok "Wrote $INIT"
+
+echo
+if [ "$TESTING" = 1 ]; then
+  echo "Test install done in $TARGET. Hammerspoon was not touched."
+else
+  open -a Hammerspoon 2>/dev/null || true
+  echo "Done. Hammerspoon is opening."
+  echo "If it was already running: click the Hammerspoon icon in the menu bar → Reload Config."
+  echo "First time? macOS will ask to let Hammerspoon use Accessibility. Say yes (see the README)."
+  echo "$NAME should appear in the top-right corner of your screen."
+fi

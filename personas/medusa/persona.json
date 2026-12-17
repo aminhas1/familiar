@@ -1,0 +1,65 @@
+{
+  "id": "medusa",
+  "name": "Medusa",
+  "orca_bot": "Medusa",
+  "show_other_bots": true,
+
+  "size": 64,
+  "colors": {
+    "bg": "#1f2126",
+    "fg": "#e4ebdf",
+    "muted": "#93a08c",
+    "line": "#323836",
+    "accent": "#a9c49a",
+    "accent_dark": "#4c6b4e",
+    "surface": "#283029",
+    "button": "#2f3a31",
+    "input": "#262c29",
+    "ring": "#34403a",
+    "ring_alert": "#e8b869",
+    "warn": "#e7b768",
+    "red": "#e0645a",
+    "green": "#6ab873"
+  },
+
+  "hotkeys": {
+    "ask": "ctrl+alt+space",
+    "hide_show": "ctrl+alt+m",
+    "bubbles_on_off": "ctrl+alt+b"
+  },
+
+  "bubbles": {
+    "idle_every_min_minutes": 45,
+    "idle_every_max_minutes": 100,
+    "timed_lines_weekdays_only": true,
+    "max_queued": 4
+  },
+
+  "quiet": {
+    "when_these_apps_are_in_front": ["Orca"],
+    "needs_you_still_speaks": true,
+    "mac_notifications": true
+  },
+
+  "close_button": "hide",
+
+  "tasks": {
+    "url": "",
+    "file": "tasks.md",
+    "panel": false
+  },
+
+  "phrases": {
+    "loading": "Consulting the snakes…",
+    "mood_needs_you": "Something requires you. Regrettably.",
+    "mood_new": "New results. Read them, or don't.",
+    "mood_running": "Work is happening. I'm watching it.",
+    "mood_idle": "All quiet. The snakes are unconvinced.",
+    "empty_needs_you": "Nothing. Suspicious, but enjoy it.",
+    "ask_placeholder": "Ask Medusa… (press Fn twice to talk)",
+    "ask_sent": "Sent to my Home chat. I'll answer there.",
+    "bubbles_off": "Bubbles off. Sulking quietly.",
+    "bubbles_on": "I'm back. You missed me.",
+    "no_home_chat": "Couldn't find my Home chat. Is Orca open?"
+  }
+}

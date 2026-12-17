@@ -1,0 +1,29 @@
+# Speech bubbles for your familiar. One bubble per line.
+# Lines starting with # are notes and are never said. Blank lines are ignored.
+# A line in [square brackets] starts a group. Every group is optional.
+# Keep each line short: under about 60 characters reads best.
+
+# Said every 45 to 100 minutes when nothing else is happening.
+[idle]
+CHANGE ME: an idle line in your character's voice.
+CHANGE ME: another idle line.
+
+# Said when an Orca item starts waiting for you.
+[needs you]
+CHANGE ME: something needs you.
+
+# Said when a new result lands (a bot run finished with an answer).
+[new result]
+CHANGE ME: a new result is in.
+
+# Said when work that was running stops.
+[done]
+CHANGE ME: something finished.
+
+# Optional: said instead of the lines above when a result's title contains these words.
+# [title: morning brief]
+# Your morning brief is ready.
+
+# Optional: said once a day at this time, 24-hour clock (weekdays only unless you change persona.json).
+# [at 12:30]
+# Lunch time.
