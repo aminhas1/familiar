@@ -181,9 +181,22 @@ fin_rows = [row(dict(title=f.get("title") or "?", sub=f.get("sub") or "", bot=f.
 run_rows = [row(r, "", f'<span class="t">{e(r["st"])}</span>') for r in running]
 err = f'<div class="err">Couldn\'t read {e(", ".join(errors))}. Is Orca open?</div>' if errors else ""
 # Phase 2 seam: the button shows when the persona has a tasks URL or a tasks panel.
-tasks_key = hotkey_label(HK.get("tasks") or "ctrl+alt+t")
-tasks_btn = (f'<button id="tasks" title="Right-click me or press {e(tasks_key)} for this too">☑ {e(TASKS.get("title") or "My tasks")}</button>') \
-    if (TASKS.get("url") or TASKS.get("panel", True) is not False) else ""
+tasks_btn = ""
+if TASKS.get("panel", True) is not False:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    try:
+        import tasks as T
+        cnt = T.count(T.resolve_path(TASKS, P.get("id") or os.path.basename(os.path.abspath(PDIR))))
+    except Exception:
+        cnt = {"ok": False, "today": 0, "overdue": 0}
+    label = "My tasks"
+    if cnt["today"]:
+        label += f" · {cnt['today']} today"
+    if cnt["overdue"]:
+        label += f" · {cnt['overdue']} overdue"
+    tasks_key = hotkey_label(HK.get("tasks") or "ctrl+alt+t")
+    title = f"Open {TASKS.get('title') or 'your tasks'} (or right-click me, or press {tasks_key})"
+    tasks_btn = f'<button id="tasks" title="{e(title)}">☑ {e(label)}</button>'
 hide_key = hotkey_label(HK.get("hide_show"))
 foot = f"updated {time.strftime('%-I:%M %p')} · click a row to open it" + (f" · {hide_key} hides me" if hide_key else "")
 close_title = "Quit Hammerspoon" if P.get("close_button") == "quit" else f"Hide {NAME}"
@@ -213,7 +226,7 @@ html,body{{margin:0;height:100%;background:transparent;overflow:hidden;font:12px
 .panel{{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--bg);border:1px solid var(--ring);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.5)}}
 .ph{{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 12px 6px;background:linear-gradient(180deg,var(--surface),var(--bg))}}
 .ph b{{color:var(--accent);font-size:13px}} .mood{{color:var(--mute);font-size:11px}}
-#tasks{{display:block;margin:2px 12px 6px;width:calc(100% - 24px);text-align:left;border:0;border-radius:9px;background:var(--button);color:var(--fg);font:600 12px -apple-system;padding:7px 10px;cursor:pointer}} #tasks:hover{{filter:brightness(1.25)}}
+#tasks{{display:block;margin:2px 12px 6px;width:calc(100% - 24px);text-align:left;border:0;border-radius:9px;background:var(--button);color:var(--fg);font:600 12px -apple-system,system-ui,sans-serif;padding:7px 10px;cursor:pointer}} #tasks:hover{{filter:brightness(1.25)}}
 #x{{border:0;background:var(--button);color:var(--mute);border-radius:7px;width:22px;height:22px;cursor:pointer;font-size:11px}} #x:hover{{background:var(--red);color:#fff}}
 main{{padding:0 12px 8px;overflow-y:auto;flex:1}}
 h2{{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:10px 0 4px;font-weight:600}} .n{{color:var(--accent)}}

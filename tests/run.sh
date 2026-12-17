@@ -53,7 +53,25 @@ check "icon mode: needs_n=1, state alert" $PY -c "import json,sys; d=json.loads(
 $PY "$HERE/core/status.py" "$HERE/personas/medusa" "$TMP/orca" open 0 '[{"title":"It'"'"'s </script> done","bot":"Medusa","chat":"c2"}]' > "$TMP/drop.html"
 check "dropdown: only one </script> (titles escaped)" test "$(grep -o '</script>' "$TMP/drop.html" | wc -l | tr -d ' ')" = 1
 check "dropdown: apostrophes escaped in HTML" grep -q "O&#x27;Brien&#x27;s" "$TMP/drop.html"
-check "dropdown: tasks button uses the persona title" grep -q "Medusa&#x27;s tablet" "$TMP/drop.html"
+check "dropdown: tasks button names the tablet in its tooltip" grep -q "Open Medusa&#x27;s tablet" "$TMP/drop.html"
+
+echo "One indicator: no task badge on the avatar, the count lives on the dropdown button"
+check "familiar.lua draws no task badge" bash -c "! grep -qiE 'tasksBadge|tasks_badge|onBadge' '$HERE/core/familiar.lua' '$HERE/core/familiar_tasks.lua'"
+check "persona.json files have no badge or url settings for tasks" bash -c "! grep -qE 'tasks_badge|\"url\"' '$HERE'/personas/*/persona.json"
+if git -C "$HERE" cat-file -e c56b9bd 2>/dev/null; then
+  dot() { awk '/local needsN = info.needs_n/{p=1} p{print} /icon:replaceElements\(els\)/{if(p)exit}'; }
+  check "status dot code is exactly as it was before the tasks panel (c56b9bd)" \
+    test "$(git -C "$HERE" show c56b9bd:core/familiar.lua | dot)" = "$(dot < "$HERE/core/familiar.lua")"
+fi
+mkdir -p "$TMP/pc"; cp -R "$HERE/personas/medusa/." "$TMP/pc/"
+$PY -c "import json,sys; p=sys.argv[1]; d=json.load(open(p)); d['tasks']['file']=sys.argv[2]; json.dump(d,open(p,'w'))" "$TMP/pc/persona.json" "$TMP/btn-tasks.json"
+TODAY="$(date +%Y-%m-%d)"; RECENT="$(date -v-1d +%Y-%m-%dT10:00:00)"
+sed -e "s/TODAY/$TODAY/" -e "s/RECENT/$RECENT/" "$HERE/tests/sample_tasks.json" > "$TMP/btn-tasks.json"
+$PY "$HERE/core/status.py" "$TMP/pc" "$TMP/orca" open 0 > "$TMP/drop-count.html"
+check "dropdown button shows the count: ☑ My tasks · 2 today · 1 overdue" grep -q ">☑ My tasks · 2 today · 1 overdue</button>" "$TMP/drop-count.html"
+rm "$TMP/btn-tasks.json"
+$PY "$HERE/core/status.py" "$TMP/pc" "$TMP/orca" open 0 > "$TMP/drop-none.html"
+check "dropdown button with no tasks file: plain ☑ My tasks, file not created" bash -c "grep -q '>☑ My tasks</button>' '$TMP/drop-none.html' && ! test -e '$TMP/btn-tasks.json'"
 
 echo "tasks.py: data"
 TODAY="$(date +%Y-%m-%d)"
@@ -161,6 +179,22 @@ assert m[0] == {"type": "toggle", "done": True, "key": "u-20261217-01"}, m[0]
 assert m[1] == {"type": "add", "title": "Ask O'Neil </script>"}, m[1]
 assert m[2] == {"type": "close"}, m[2]
 EOF
+  check "big page: close ✕, collapse ⤡ and the what-is-this line in the header" bash -c "grep -q 'id=\"x\"' '$TMP/big.html' && grep -q 'id=\"shrink\"' '$TMP/big.html' && grep -q 'Every task with its details' '$TMP/big.html'"
+  DOM="$(render "$TMP/big.html" 760 600 "$SH/tasks-big-header.png" "window.__m=[];window.webkit={messageHandlers:{familiartasks:{postMessage:m=>window.__m.push(m)}}};
+    window.select('m-20261217-03');
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+    document.getElementById('x').click(); document.getElementById('shrink').click();
+    const pre=document.createElement('pre');pre.id='msgs';pre.style.display='none';pre.textContent=JSON.stringify(window.__m);document.body.appendChild(pre);")"
+  MSGS="$(printf '%s' "$DOM" | $PY -c "import sys,re,html; m=re.search(r'<pre id=\"msgs\"[^>]*>(.*?)</pre>', sys.stdin.read(), re.S); print(html.unescape(m.group(1)) if m else '')")"
+  check "big view: Esc and ✕ close it, ⤡ goes back to the small panel" $PY - "$MSGS" <<'EOF'
+import json, sys
+m = json.loads(sys.argv[1])
+assert [x["type"] for x in m] == ["closebig", "closebig", "collapse"], m
+assert m[0]["key"] == "m-20261217-03"
+EOF
+  check "big view header is visible in the render" bash -c "printf '%s' \"\$1\" | grep -q 'class=\"about\" id=\"about\">Every task with its details'" _ "$DOM"
+  render "$TMP/drop-count.html" 320 460 "$SH/dropdown-button.png" "" >/dev/null
+  if [ -n "${SHOTS:-}" ]; then cp "$TMP/drop-count.html" "$SH/dropdown.html"; fi
   DOM="$(render "$TMP/broken.html" 340 500 "$SH/tasks-broken.png" "")"
   check "broken render: error row, add box disabled" bash -c "printf '%s' \"\$1\" | grep -q 'class=\"err\"' && printf '%s' \"\$1\" | grep -q 'id=\"addq\" autocomplete=\"off\" disabled'" _ "$DOM"
   if [ -n "${SHOTS:-}" ]; then cp "$TMP/compact.html" "$SH/tasks-compact.html"; cp "$TMP/big.html" "$SH/tasks-big.html"; cp "$TMP/broken.html" "$SH/tasks-broken.html"; fi

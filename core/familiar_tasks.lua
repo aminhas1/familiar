@@ -18,7 +18,7 @@ function T.resolvePath(cfg, id)
   return f
 end
 
--- ctx: id, name, pdir, core, cfg (persona tasks), iconFrame(), onBadge(n), closeDropdown()
+-- ctx: id, name, pdir, core, cfg (persona tasks), iconFrame(), closeDropdown()
 function T.attach(ctx)
   local cfg = ctx.cfg or {}
   local file = T.resolvePath(cfg, ctx.id)
@@ -52,7 +52,6 @@ function T.attach(ctx)
     if not (ok and d) then return end
     self.data = d
     self.badge = d.ok and (tonumber(d.badge) or 0) or 0
-    ctx.onBadge(self.badge)
     if self.isOpen then panel:evaluateJavaScript("window.setData && window.setData(" .. out .. ")") end
     if big and big:isVisible() then big:evaluateJavaScript("window.setData && window.setData(" .. out .. ")") end
   end
@@ -180,6 +179,10 @@ function T.attach(ctx)
     local b = msg.body or {}
     if b.type == "close" then self.close()
     elseif b.type == "big" then self.openBig(b.key)
+    elseif b.type == "closebig" then if big then big:hide() end
+    elseif b.type == "collapse" then
+      if big then big:hide() end
+      self.open()
     elseif b.type == "url" and type(b.url) == "string" then
       local scheme = b.url:match("^(%a[%w+.-]*):")
       if scheme and scheme:lower() ~= "javascript" then

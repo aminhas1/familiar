@@ -71,8 +71,8 @@ Your familiar keeps a small task list that you and your bot share.
 
 - **Open it:** right-click the face (or Control-click), press **⌃ ⌥ T**, or use the tasks button in the dropdown. It slides out beside the face. Click anywhere else or press **Esc** to close it.
 - **Use it:** tick the box when something's done. Click a task to see why it's there, who it involves, where it came from (click the link) and your notes. Type in the box at the bottom and press Return to add a task for today.
-- **Bigger view:** the ⤢ button opens a larger window with the list on the left and the whole task on the right. Write notes there (they save as you type) and change the group or due date.
-- **On the face:** a small number at the top-left counts today's open tasks plus anything overdue. Once a day, the first quiet moment after 8am, your familiar names up to three of today's tasks in a bubble.
+- **Bigger view:** the ⤢ button opens a larger window with every task and its details: the list on the left, the whole task on the right. Write notes there (they save as you type) and change the group or due date. ✕ or **Esc** closes it; ⤡ goes back to the small panel.
+- **The count:** the dropdown's **☑ My tasks** button shows how many tasks are open for today (and how many are overdue), and opens the list. The face itself only shows the red/green status dot. Once a day, the first quiet moment after 8am, your familiar names up to three of today's tasks in a bubble.
 - **Where it lives:** `~/.familiar/<persona id>/tasks.json` unless you chose another file at install with `--tasks-file /path/to/tasks.json`. Edits made to the file by anything else show up live.
 
 **The file format** (so any bot or script can write to it). UTF-8 JSON:
@@ -260,7 +260,7 @@ This puts back the Hammerspoon setup you had before installing (if any) and remo
 core/            the shared engine (you shouldn't need to edit this)
   familiar.lua   the face, dot, dropdown, bubbles and hotkeys (Hammerspoon)
   status.py      reads Orca through the orca command and builds the dropdown
-  familiar_tasks.lua  the tasks panel windows, file watching and badge (Hammerspoon)
+  familiar_tasks.lua  the tasks panel windows and file watching (Hammerspoon)
   tasks.py       reads and writes the tasks file and builds the tasks panel
 docs/
   make-your-look.md   the shared art style: prompts for the avatar and animations

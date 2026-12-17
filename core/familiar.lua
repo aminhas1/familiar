@@ -107,7 +107,6 @@ function M.start(opts)
   local pendingVoice, startVoice = false, nil
   local lastSeen = hs.settings.get(key("lastSeen")) or 0
   local info = {badge = 0, state = "idle", mood = ""}
-  local tasksBadge = 0
   local tasks = nil   -- the tasks panel, set up below when persona.json has tasks.panel ~= false
   local finished, lastRunning = {}, nil
   local I = {id = ID, persona = P, dir = pdir, panels = {}}   -- the instance; phase 2 hooks hang off I.panels
@@ -175,16 +174,6 @@ function M.start(opts)
         fillColor = col, strokeColor = hexColor(C.bg), strokeWidth = 2})
       table.insert(els, {type = "text", text = hs.styledtext.new(txt, {font = {name = ".AppleSystemUIFontBold", size = 10.5},
         color = {white = 1}, paragraphStyle = {alignment = "center"}}), frame = {x = cx - r, y = cy - 7.5, w = 2 * r, h = 16}})
-    end
-    if tasksBadge > 0 then
-      -- open Today tasks + overdue, top-left on the ring, in the persona's accent color
-      local d = r0 * 0.707
-      local cx, cy, r = r0 - d, r0 + 2 - d, 9
-      local txt = tasksBadge > 9 and "9+" or tostring(tasksBadge)
-      table.insert(els, {type = "circle", center = {x = cx, y = cy}, radius = r, action = "strokeAndFill",
-        fillColor = hexColor(C.tasks_badge or C.accent), strokeColor = hexColor(C.bg), strokeWidth = 2})
-      table.insert(els, {type = "text", text = hs.styledtext.new(txt, {font = {name = ".AppleSystemUIFontBold", size = 10}, color = hexColor(C.tasks_badge_text or C.bg),
-        paragraphStyle = {alignment = "center"}}), frame = {x = cx - r, y = cy - 7, w = 2 * r, h = 15}})
     end
     icon:replaceElements(els)
   end
@@ -480,8 +469,7 @@ function M.start(opts)
     elseif b.type == "tasks" then
       -- Phase 2 seam: a tasks panel registers itself as I.panels.tasks(I, TASKS).
       if I.panels.tasks then I.panels.tasks(I, TASKS)
-      elseif tasks then setOpen(false); tasks.open(); return
-      elseif TASKS.url and TASKS.url ~= "" then hs.urlevent.openURL(TASKS.url) end
+      elseif tasks then setOpen(false); tasks.open(); return end
       setOpen(false)
     elseif b.type == "quit" then
       if P.close_button == "quit" then
@@ -547,7 +535,6 @@ function M.start(opts)
     if okT then
       local okA, t = pcall(FT.attach, {id = ID, name = NAME, pdir = pdir, core = core, cfg = TASKS,
         iconFrame = function() return icon:frame() end,
-        onBadge = function(n) if n ~= tasksBadge then tasksBadge = n; drawIcon() end end,
         closeDropdown = function() if isOpen then setOpen(false) end end})
       if okA then tasks = t; I.tasks = t else print("familiar: tasks panel failed to start: " .. tostring(t)) end
     else

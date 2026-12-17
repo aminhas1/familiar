@@ -246,6 +246,7 @@ def page(pdir, path, mode):
         "empty": PH.get("tasks_empty") or "Nothing for today.",
         "add": PH.get("tasks_add_placeholder") or "Add a task for today…",
         "pick": PH.get("tasks_pick") or "Pick a task on the left to see what it's about.",
+        "hint": PH.get("tasks_big_hint") or "Every task with its details. Change dates, move groups, take notes.",
     }
     e = html.escape
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>{e(title)}</title><style>
@@ -260,6 +261,7 @@ body.big{{background:var(--bg)}}
 .big .panel{{border:0;border-radius:0}}
 .ph{{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px 8px;background:linear-gradient(180deg,var(--surface),var(--bg));border-bottom:1px solid var(--line)}}
 .ph b{{color:var(--accent);font-size:14px;letter-spacing:.01em}} .ph .sub{{color:var(--mute);font-size:11px}}
+.ph .about{{color:var(--fg);opacity:.85;font-size:12px;margin-top:2px}} .hbs{{display:flex;gap:6px;flex:0 0 auto}}
 .hb{{border:0;background:var(--button);color:var(--mute);border-radius:7px;min-width:24px;height:24px;cursor:pointer;font-size:12px;padding:0 6px}} .hb:hover{{color:var(--fg);filter:brightness(1.25)}}
 #x:hover{{background:var(--red);color:#fff;filter:none}}
 .body{{flex:1;display:flex;min-height:0}}
@@ -308,8 +310,8 @@ textarea{{width:100%;min-height:160px;resize:vertical;font-size:12.5px;line-heig
 ::-webkit-scrollbar{{width:8px}} ::-webkit-scrollbar-thumb{{background:var(--line);border-radius:4px}}
 </style></head><body class="{'big' if mode == 'big' else 'compact'}">
 <div class="panel">
- <div class="ph"><div><b id="ttl"></b><div class="sub" id="sub"></div></div>
-  <div>{'' if mode == 'big' else '<button class="hb" id="grow" title="Open the bigger view">⤢</button> <button class="hb" id="x" title="Close (Esc)">✕</button>'}</div></div>
+ <div class="ph"><div><b id="ttl"></b>{'<div class="about" id="about"></div>' if mode == 'big' else ''}<div class="sub" id="sub"></div></div>
+  <div class="hbs">{'<button class="hb" id="shrink" title="Back to the small panel">⤡</button><button class="hb" id="x" title="Close (Esc)">✕</button>' if mode == 'big' else '<button class="hb" id="grow" title="Open the bigger view">⤢</button><button class="hb" id="x" title="Close (Esc)">✕</button>'}</div></div>
  <div id="err"></div><div class="flash" id="flash"></div>
  <div class="body"><div class="left"><div class="list" id="list"></div>
   <form class="add" id="addf"><input id="addq" autocomplete="off"><button title="Add to Today">+</button></form></div>
@@ -360,7 +362,7 @@ function detHtml(t){{
 }}
 function recentDone(t){{if(!t.done)return false;if(!t.doneAt)return true;const d=new Date(t.doneAt);return isNaN(d)||(Date.now()-d.getTime())<7*864e5}}
 function render(){{
-  $('ttl').textContent=TXT.title;
+  $('ttl').textContent=TXT.title; if($('about'))$('about').textContent=TXT.hint;
   const openT=D.tasks.filter(t=>!t.done), td=todayStr();
   const nToday=openT.filter(t=>t.group==='today').length, nLate=openT.filter(t=>t.due&&t.due<td).length;
   $('sub').textContent=D.ok?(nToday+' for today'+(nLate?' · '+nLate+' overdue':'')+' · '+openT.length+' open'):'';
@@ -416,9 +418,12 @@ $('list').addEventListener('click',ev=>{{
 }});
 document.addEventListener('click',ev=>{{const a=ev.target.closest('#pane [data-url]');if(a)post({{type:'url',url:a.dataset.url}})}});
 $('addf').addEventListener('submit',ev=>{{ev.preventDefault();const q=$('addq'),v=q.value.trim();if(!v||!D.ok)return;post({{type:'add',title:v}});q.value=''}});
-if($('x'))$('x').onclick=()=>post({{type:'close'}});
+// in the big view, leaving saves any notes being typed (blur) before the window goes away
+const leave=t=>{{const a=document.activeElement;if(a&&a.blur)a.blur();post({{type:t,key:sel||''}})}};
+if($('x'))$('x').onclick=()=>MODE==='big'?leave('closebig'):post({{type:'close'}});
 if($('grow'))$('grow').onclick=()=>post({{type:'big',key:open||''}});
-document.addEventListener('keydown',ev=>{{if(ev.key==='Escape'&&MODE!=='big')post({{type:'close'}})}});
+if($('shrink'))$('shrink').onclick=()=>leave('collapse');
+document.addEventListener('keydown',ev=>{{if(ev.key!=='Escape')return;ev.preventDefault();MODE==='big'?leave('closebig'):post({{type:'close'}})}});
 window.setData=d=>{{
   const n=$('en');
   if(MODE==='big'&&n&&document.activeElement===n){{pendingData=d;return}}   // don't clobber notes while you're typing
@@ -430,6 +435,32 @@ window.focusAdd=()=>{{const q=$('addq');if(q&&!q.disabled)q.focus()}};
 if(MODE==='big'&&!sel){{const f=D.tasks.filter(t=>!t.done).sort(byOrder).find(t=>t.group==='today')||D.tasks[0];if(f)sel=f.key}}
 render();
 </script></body></html>"""
+
+
+def count(path):
+    """Read-only: {"today": open Today tasks, "overdue": open overdue tasks, "ok": bool}. Never creates the file."""
+    if not os.path.exists(path):
+        return {"ok": True, "today": 0, "overdue": 0}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+        tasks = [norm(t, i) for i, t in enumerate(doc.get("tasks", [])) if isinstance(t, dict)]
+    except Exception:
+        return {"ok": False, "today": 0, "overdue": 0}
+    tdy = today()
+    return {"ok": True, "today": sum(1 for t in tasks if not t["done"] and t["group"] == "today"),
+            "overdue": sum(1 for t in tasks if not t["done"] and t["due"] and t["due"] < tdy)}
+
+
+def resolve_path(tasks_cfg, persona_id):
+    """Same rule as familiar_tasks.lua: "" -> ~/.familiar/<id>/tasks.json; "~/" expands; relative -> under ~/.familiar/<id>/."""
+    f = str((tasks_cfg or {}).get("file") or "").strip()
+    base = os.path.join(os.path.expanduser("~/.familiar"), persona_id)
+    if not f:
+        return os.path.join(base, "tasks.json")
+    if f.startswith("~/"):
+        return os.path.expanduser(f)
+    return f if f.startswith("/") else os.path.join(base, f)
 
 
 def main(argv):
