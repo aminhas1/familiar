@@ -4,20 +4,22 @@
 #   ./install.sh personas/medusa --target DIR    install into DIR instead (for testing)
 #   ./install.sh personas/medusa --bot "Name"    use your own Orca bot's name instead of the one in persona.json
 #   ./install.sh personas/medusa --tasks-file ~/path/tasks.json   keep the task list in this file
+#   ./install.sh personas/medusa --no-launcher   don't make the ~/Applications/<Name>.app launcher
 #   ./install.sh personas/medusa --force         skip the Hammerspoon / Orca checks
 set -euo pipefail
 
 MARKER="-- Familiar: written by install.sh"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PERSONA=""; TARGET=""; FORCE=0; BOT_OVERRIDE=""; TASKS_FILE=""
+PERSONA=""; TARGET=""; FORCE=0; LAUNCHER=1; BOT_OVERRIDE=""; TASKS_FILE=""
 
-usage() { echo "Usage: ./install.sh <persona-folder> [--bot \"Your Orca bot\"] [--tasks-file <path>] [--target <dir>] [--force]"; echo "Example: ./install.sh personas/medusa"; }
+usage() { echo "Usage: ./install.sh <persona-folder> [--bot \"Your Orca bot\"] [--tasks-file <path>] [--target <dir>] [--no-launcher] [--force]"; echo "Example: ./install.sh personas/medusa"; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --target) [ $# -ge 2 ] || { usage; exit 1; }; TARGET="$2"; shift 2 ;;
     --bot) [ $# -ge 2 ] || { usage; exit 1; }; BOT_OVERRIDE="$2"; shift 2 ;;
     --tasks-file) [ $# -ge 2 ] || { usage; exit 1; }; TASKS_FILE="$2"; shift 2 ;;
     --force) FORCE=1; shift ;;
+    --no-launcher) LAUNCHER=0; shift ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "Unknown option: $1"; usage; exit 1 ;;
     *) PERSONA="$1"; shift ;;
@@ -145,13 +147,66 @@ familiar.start({
 EOF
 ok "Wrote $INIT"
 
+# ---------------------------------------------------------------- launcher app
+# ~/Applications/<Name>.app: opening it shows the familiar (and starts Hammerspoon if needed)
+# without popping up the Hammerspoon Console. A different app already there is backed up first;
+# uninstall.sh puts it back.
+if [ "$TESTING" = 1 ]; then APPS="$TARGET/Applications"; LBACK="$TARGET/familiar-launcher-backups"
+else APPS="$HOME/Applications"; LBACK="$HOME/.familiar/launcher-backups"; fi
+if [ "$LAUNCHER" = 1 ]; then
+  APPNAME="$(printf '%s' "$NAME" | tr '/:' '--')"; [ -n "$APPNAME" ] || APPNAME="$ID"
+  APP="$APPS/$APPNAME.app"
+  mkdir -p "$APPS"
+  if [ -e "$APP" ]; then
+    if /usr/libexec/PlistBuddy -c "Print :FamiliarLauncher" "$APP/Contents/Info.plist" >/dev/null 2>&1; then
+      rm -rf "$APP"
+    else
+      mkdir -p "$LBACK"
+      LB="$LBACK/$APPNAME.app"
+      [ -e "$LB" ] && LB="$LBACK/$APPNAME.app.$(date +%Y%m%d-%H%M%S)"   # never overwrite an older backup
+      mv "$APP" "$LB"
+      ok "Moved your existing $APPNAME.app to $LB (uninstall.sh puts it back)"
+    fi
+  fi
+  WORK="$(mktemp -d)"
+  if osacompile -o "$WORK/$APPNAME.app" -e 'do shell script "open -g \"hammerspoon://familiar-show\""' >/dev/null 2>&1; then
+    PL="$WORK/$APPNAME.app/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Add :FamiliarLauncher bool true" "$PL"
+    /usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" "$PL" 2>/dev/null || true   # no Dock icon while it runs
+    # the persona avatar as the icon (skipped quietly if sips / iconutil can't do it)
+    SET="$WORK/icon.iconset"; mkdir -p "$SET"
+    make_iconset() {
+      local sz
+      for sz in 16 32 128 256 512; do
+        sips -z $sz $sz "$PERSONA/avatar.png" --out "$SET/icon_${sz}x${sz}.png" >/dev/null 2>&1 || return 1
+        sips -z $((sz * 2)) $((sz * 2)) "$PERSONA/avatar.png" --out "$SET/icon_${sz}x${sz}@2x.png" >/dev/null 2>&1 || return 1
+      done
+    }
+    if make_iconset && iconutil -c icns "$SET" -o "$WORK/$APPNAME.app/Contents/Resources/applet.icns" 2>/dev/null; then
+      rm -f "$WORK/$APPNAME.app/Contents/Resources/Assets.car"   # else macOS shows the stock script icon
+      /usr/libexec/PlistBuddy -c "Delete :CFBundleIconName" "$PL" 2>/dev/null || true
+    fi
+    codesign --force --sign - "$WORK/$APPNAME.app" >/dev/null 2>&1 || true
+    mv "$WORK/$APPNAME.app" "$APP"
+    touch "$APP"
+    ok "Made $APP (opens $NAME without the Hammerspoon Console)"
+  else
+    echo "! Couldn't make the $APPNAME.app launcher (osacompile failed). Everything else is installed."
+  fi
+  rm -rf "$WORK"
+fi
+
 echo
 if [ "$TESTING" = 1 ]; then
   echo "Test install done in $TARGET. Hammerspoon was not touched."
 else
-  open -a Hammerspoon 2>/dev/null || true
-  echo "Done. Hammerspoon is opening."
-  echo "If it was already running: click the Hammerspoon icon in the menu bar → Reload Config."
+  if pgrep -xq Hammerspoon; then
+    # re-opening a running Hammerspoon would pop up its Console until the new config is loaded
+    echo "Done. Hammerspoon is already running: click the Hammerspoon icon in the menu bar → Reload Config."
+  else
+    open -g -a Hammerspoon 2>/dev/null || true
+    echo "Done. Hammerspoon is opening."
+  fi
   echo "First time? macOS will ask to let Hammerspoon use Accessibility. Say yes (see the README)."
   echo "$NAME should appear in the top-right corner of your screen."
 fi

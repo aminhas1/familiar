@@ -1,5 +1,6 @@
 #!/bin/bash
-# Familiar uninstaller: puts your old Hammerspoon init.lua back and removes Familiar's files.
+# Familiar uninstaller: puts your old Hammerspoon init.lua back, removes Familiar's files and the
+# ~/Applications/<Name>.app launcher, and puts back any app the launcher replaced.
 #   ./uninstall.sh                  uninstall from ~/.hammerspoon
 #   ./uninstall.sh --target DIR     uninstall from DIR (matches install.sh --target)
 #   ./uninstall.sh --keep-files     restore init.lua but leave the familiar/ folder
@@ -35,6 +36,27 @@ if [ "$KEEP" = 0 ] && [ -d "$TARGET/familiar" ]; then
   rm -rf "$TARGET/familiar"
   echo "✓ Removed $TARGET/familiar"
 fi
+
+# launcher apps (marked with FamiliarLauncher in Info.plist) and what they replaced
+if [ "$TESTING" = 1 ]; then APPS="$TARGET/Applications"; LBACK="$TARGET/familiar-launcher-backups"
+else APPS="$HOME/Applications"; LBACK="$HOME/.familiar/launcher-backups"; fi
+is_launcher() { /usr/libexec/PlistBuddy -c "Print :FamiliarLauncher" "$1/Contents/Info.plist" >/dev/null 2>&1; }
+for app in "$APPS"/*.app; do
+  [ -d "$app" ] && is_launcher "$app" || continue
+  rm -rf "$app"
+  echo "✓ Removed the launcher $(basename "$app")"
+done
+for b in "$LBACK"/*.app; do
+  [ -d "$b" ] || continue
+  dest="$APPS/$(basename "$b")"
+  if [ -e "$dest" ]; then
+    echo "! $(basename "$b") is already in $APPS, so your backup stays in $LBACK"
+  else
+    mkdir -p "$APPS"; mv "$b" "$dest"
+    echo "✓ Put back your old $(basename "$b")"
+  fi
+done
+rmdir "$LBACK" 2>/dev/null || true
 
 if [ "$TESTING" = 0 ]; then
   echo "Now click the Hammerspoon icon in the menu bar → Reload Config (or quit Hammerspoon)."

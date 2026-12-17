@@ -35,6 +35,18 @@ check "tasks path: empty -> ~/.familiar/<id>/tasks.json, ~ expands, absolute kep
   assert(T.resolvePath({file='/a/b.json'},'pip')=='/a/b.json')
   assert(T.resolvePath(nil,'pip')==h..'/.familiar/pip/tasks.json')"
 
+echo "Launcher support in core (no Hammerspoon Console on open, hammerspoon://familiar-show)"
+check "start() turns off the console-on-Dock-click" grep -q 'hs.openConsoleOnDockClick(false)' "$HERE/core/familiar.lua"
+check "start() binds the familiar-show URL event" grep -q 'hs.urlevent.bind(M.URL_EVENT' "$HERE/core/familiar.lua"
+check "showFromURL shows every familiar, or only ?id=" lua -e "
+  package.path='$HERE/core/?.lua;'..package.path
+  local M=require('familiar'); assert(M.URL_EVENT=='familiar-show')
+  local n={}; local function inst(id) return {show=function() n[id]=(n[id] or 0)+1 end} end
+  M.instances={a=inst('a'), b=inst('b')}
+  M.showFromURL({}); assert(n.a==1 and n.b==1)
+  M.showFromURL({id='b'}); assert(n.a==1 and n.b==2)
+  M.showFromURL(nil); assert(n.a==2 and n.b==3)"
+
 echo "status.py with a stubbed orca"
 cat > "$TMP/orca" <<'EOF'
 #!/bin/bash
@@ -262,7 +274,30 @@ check "install: all core files copied" bash -c "for f in familiar.lua familiar_t
 check "install: new init.lua compiles" luac -p "$T/init.lua"
 bash "$HERE/install.sh" "$HERE/personas/medusa" --target "$T" --force > /dev/null 2>&1
 check "reinstall: no second backup" test "$(ls "$T"/init.lua.familiar-backup-* | wc -l | tr -d ' ')" = 1
+echo "launcher app"
+A="$T/Applications"; LB="$T/familiar-launcher-backups"
+check "install: launcher Medusa.app made" test -x "$A/Medusa.app/Contents/MacOS/applet"
+check "install: launcher is marked as Familiar's" /usr/libexec/PlistBuddy -c "Print :FamiliarLauncher" "$A/Medusa.app/Contents/Info.plist"
+check "install: launcher opens hammerspoon://familiar-show in the background" bash -c "osadecompile '$A/Medusa.app/Contents/Resources/Scripts/main.scpt' | grep -qF 'open -g \\\"hammerspoon://familiar-show\\\"'"
+check "install: launcher uses the avatar as its icon" bash -c "test -s '$A/Medusa.app/Contents/Resources/applet.icns' && ! test -e '$A/Medusa.app/Contents/Resources/Assets.car' && ! /usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' '$A/Medusa.app/Contents/Info.plist' 2>/dev/null"
+check "install: launcher signature is valid" codesign --verify "$A/Medusa.app"
+check "install: no launcher backup when nothing was there" bash -c "! ls '$LB'/*.app >/dev/null 2>&1"
 bash "$HERE/uninstall.sh" --target "$T" > /dev/null 2>&1
+check "uninstall: launcher removed" bash -c "! test -e '$A/Medusa.app'"
+bash "$HERE/install.sh" "$HERE/personas/medusa" --target "$T" --force > /dev/null 2>&1
+rm -rf "$A/Medusa.app"; osacompile -o "$A/Medusa.app" -e 'tell application "Hammerspoon" to launch' >/dev/null 2>&1
+echo mine > "$A/Medusa.app/Contents/Resources/mine.txt"
+MINE_SUM="$(find "$A/Medusa.app" -type f -exec shasum {} \; | sort)"
+bash "$HERE/install.sh" "$HERE/personas/medusa" --target "$T" --force > "$TMP/install2.log" 2>&1
+check "install over someone else's Medusa.app: it's moved to the backups folder" test "$MINE_SUM" = "$(cd "$LB" && find "Medusa.app" -type f -exec shasum {} \; | sed "s|  Medusa.app|  $A/Medusa.app|" | sort)"
+check "install over someone else's Medusa.app: the launcher replaces it" /usr/libexec/PlistBuddy -c "Print :FamiliarLauncher" "$A/Medusa.app/Contents/Info.plist"
+bash "$HERE/install.sh" "$HERE/personas/medusa" --target "$T" --force > /dev/null 2>&1
+check "reinstall: launcher replaced in place, still one backup" test "$(ls -d "$LB"/* | wc -l | tr -d ' ')" = 1
+bash "$HERE/install.sh" "$HERE/personas/medusa" --target "$T" --force --no-launcher > /dev/null 2>&1
+check "--no-launcher: leaves the launcher alone" test -d "$A/Medusa.app"
+bash "$HERE/uninstall.sh" --target "$T" > /dev/null 2>&1
+check "uninstall: your old Medusa.app is back, byte for byte" test "$MINE_SUM" = "$(find "$A/Medusa.app" -type f -exec shasum {} \; | sort)"
+check "uninstall: backups folder cleaned up" bash -c "! test -e '$LB'"
 check "uninstall: old init.lua restored byte for byte" test "$OLD_SUM" = "$(shasum "$T/init.lua" | cut -d' ' -f1)"
 check "uninstall: familiar folder removed, medusa_widget still there" bash -c "! test -e '$T/familiar' && test '$W_SUM' = \"\$(find '$T/medusa_widget' -type f -exec shasum {} \; | sort)\""
 

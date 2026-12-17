@@ -77,9 +77,25 @@ local function findOrca(given)
   return out ~= "" and out or "orca"
 end
 
+---------------------------------------------------------------- show from outside
+-- hammerspoon://familiar-show shows every familiar (or just ?id=<persona id>).
+-- The launcher app install.sh makes runs `open -g "hammerspoon://familiar-show"`,
+-- which also starts Hammerspoon if it isn't running.
+M.URL_EVENT = "familiar-show"
+function M.showFromURL(params)
+  local want = params and params.id
+  for id, I in pairs(M.instances) do
+    if (not want or want == "" or want == id) and I.show then I.show() end
+  end
+end
+
 ---------------------------------------------------------------- start
 function M.start(opts)
   opts = opts or {}
+  -- Opening (or re-opening) Hammerspoon, e.g. from the launcher, must not pop up its Console.
+  -- The Console is still in the menu bar hammer menu.
+  hs.openConsoleOnDockClick(false)
+  hs.urlevent.bind(M.URL_EVENT, function(_, params) M.showFromURL(params) end)
   local pdir = assert(opts.persona, "familiar: persona folder missing"):gsub("/$", "")
   local core = opts.core or (debug.getinfo(1, "S").source:match("^@(.*)/[^/]+$") or ".")
   local P = hs.json.read(pdir .. "/persona.json")
@@ -486,7 +502,7 @@ function M.start(opts)
   refresh()
   I.timer = hs.timer.doEvery(30, refresh)
   I.objects = {icon = icon, face = face, panel = panel, bubble = bubble, uc = uc}
-  I.setOpen, I.hide, I.show, I.refresh = setOpen, hideAll, showAll, refresh
+  I.setOpen, I.hide, I.show, I.refresh = setOpen, hideAll, showAll, refresh   -- I.show is also what hammerspoon://familiar-show calls
   I.voice = function() pendingVoice = true end
 
   local function chatter(text)
@@ -600,6 +616,7 @@ function M.stop(id)
   if I.tasks then pcall(I.tasks.stop) end
   for _, o in pairs(I.objects or {}) do if o.delete then o:delete() end end
   M.instances[id] = nil
+  if next(M.instances) == nil then hs.urlevent.bind(M.URL_EVENT, nil) end
 end
 
 return M

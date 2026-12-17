@@ -43,6 +43,7 @@ bash install.sh personas/medusa --bot "Your bot's exact name"
 - If `git` asks to install developer tools, say yes and run the line again. Or skip git: on the GitHub page click **Code → Download ZIP**, unzip it, and use `cd ~/Downloads/familiar-main` instead of the first three lines.
 - Want the task list somewhere particular (for example where your bot already writes it)? Add `--tasks-file /path/to/tasks.json`. Otherwise it lives in `~/.familiar/<persona id>/tasks.json`.
 - The installer checks for Hammerspoon and Orca and tells you what's missing. If you already had a Hammerspoon setup, it saves a backup first.
+- It also puts a launcher app named after your familiar in your own **Applications** folder (`~/Applications/Medusa.app`, with her face as the icon). Open it from Spotlight, Launchpad or the Dock to bring her back if she's hidden; it starts Hammerspoon too if it isn't running. If an app with that name was already there, the installer moves it to `~/.familiar/launcher-backups/` and `uninstall.sh` puts it back. Don't want the launcher? Add `--no-launcher`.
 
 Medusa appears in the top-right corner of your screen. Drag her wherever you like; she remembers.
 
@@ -236,11 +237,13 @@ Familiar sends your questions to your bot's Home chat. Check that Orca is open, 
 Orca is closed or still starting. Open Orca and wait a few seconds.
 
 **The widget is hidden or off-screen.**
-Press **⌃ ⌥ M** twice (hide, then show). If it's off the edge after you unplugged a monitor, drag it back, or reinstall, which keeps everything else.
+Open the launcher (for Medusa, **Medusa** in Spotlight or `~/Applications`), or press **⌃ ⌥ M** twice (hide, then show). If it's off the edge after you unplugged a monitor, drag it back, or reinstall, which keeps everything else.
 
 **Too chatty.** Press **⌃ ⌥ B** to turn bubbles off. Press it again to bring them back.
 
-**The ✕ in the dropdown** hides your familiar. Bring it back with **⌃ ⌥ M**.
+**The ✕ in the dropdown** hides your familiar. Bring it back with **⌃ ⌥ M** or the launcher app.
+
+**The Hammerspoon Console window.** Familiar stops it from popping up when you open Hammerspoon or the launcher. To open it on purpose (for example to read an error), click the Hammerspoon icon (the hammer) in the menu bar → **Console**.
 
 **The task list shows a red error row.** The tasks file isn't valid JSON (often a missing comma after a hand edit). The row says which line. Fix the file and the list reloads by itself; Familiar never overwrites a broken file.
 
@@ -251,7 +254,7 @@ cd ~/Downloads/familiar
 bash uninstall.sh
 ```
 
-This puts back the Hammerspoon setup you had before installing (if any) and removes Familiar's files. Then click the Hammerspoon icon → **Reload Config**, or quit Hammerspoon.
+This puts back the Hammerspoon setup you had before installing (if any), removes Familiar's files and the launcher app, and puts back any app the launcher replaced. Then click the Hammerspoon icon → **Reload Config**, or quit Hammerspoon.
 
 ---
 
@@ -268,7 +271,8 @@ docs/
 personas/
   medusa/        the starter character
   _template/     a blank character to copy
-install.sh       copies core + one persona into ~/.hammerspoon/familiar and writes init.lua
+install.sh       copies core + one persona into ~/.hammerspoon/familiar, writes init.lua,
+                 and makes the ~/Applications/<Name>.app launcher (opens hammerspoon://familiar-show)
 uninstall.sh     undoes that
 tests/run.sh     checks everything without touching your real setup
 ```
