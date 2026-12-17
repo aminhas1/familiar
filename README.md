@@ -53,7 +53,7 @@ Medusa appears in the top-right corner of your screen. Drag her wherever you lik
 - **Type in the ask box** and press Return to send a message to your bot's Home chat. The answer shows up in Orca.
 - **Status dot:** red with a number = that many things need you. Green = new results since you last opened the dropdown.
 - **Right-click** the face (or press ⌃ ⌥ T) for your task list. See [Tasks](#tasks).
-- **Speech bubbles** pop up now and then, and when something new happens. Click a bubble to open what it's about. Familiar stays quiet while Orca is the app in front, since you're already looking.
+- **Speech bubbles** pop up now and then, when something new happens, when you tick off a task, and when your familiar comes back after being hidden. Click a bubble to open what it's about. Familiar stays quiet while Orca is the app in front, since you're already looking.
 
 ### Hotkeys
 
@@ -126,20 +126,35 @@ open personas/pip
 
 ### (a) Personality: let Claude interview you
 
-Open a new chat with Claude and paste this whole prompt. Answer its questions, and it hands you the two files you need.
+Your familiar can have any personality you like. Medusa is dry and sarcastic because that's who Medusa is, not because familiars have to be. Sweet, calm, bubbly, wise: all of them work.
+
+Open a new chat with Claude and paste this whole prompt. Answer its questions, and it hands you the three things you need. (Rather start from finished lines? `examples/lines/` has complete sets in cozy, calm and playful tones.)
 
 ````text
-You're helping me create a character for "Familiar", a small animated companion that sits on my Mac desktop and is also the personality of my AI work assistant (an Orca bot). It shows me what needs my attention, tells me when work finishes, and pops up the odd short speech bubble.
+You're helping me create a character for "Familiar", a small animated companion that sits on my Mac desktop and is also the personality of my AI work assistant (an Orca bot). It shows me what needs my attention, tells me when work finishes, and pops up short speech bubbles.
 
-Interview me to design the character. Ask one question at a time, wait for my answer, and keep it to about 8 questions. Cover:
+The kit's starter character, Medusa, is dry and sarcastic. That is just Medusa. Do not copy her tone, and never default to sarcasm, snark or teasing unless I pick it.
+
+Step 1: start by asking me which vibe I want. Show this menu, each with one sample bubble, and wait for my pick:
+- Cozy and encouraging: "Tea break? I'll keep an eye on things."
+- Calm and gentle: "Breathe in. Breathe out. Nothing's urgent."
+- Bubbly and playful: "Boop! Just saying hi!"
+- Wise mentor: "Small steady steps build big things."
+- Hype coach: "Let's GO! You've got this!"
+- Dry and sarcastic (like Medusa): "Still here. Still unimpressed."
+- Or describe your own.
+
+Step 2: interview me to design the character. Ask one question at a time, wait for my answer, and keep it to about 8 questions. Cover:
 - what (or who) the character is: creature, object, myth, robot, anything
-- their attitude and sense of humour, and what they'd never say
+- more about their attitude and sense of humour (if any), and what they'd never say
 - how they talk: short or chatty, formal or casual, any catchphrases or running jokes
-- how they should sound when something needs me, when work finishes, and when nothing is happening
-- what they should do when the work is serious (the jokes should step back)
+- how they should sound when something needs me, when work finishes, when I tick off a task, when they reappear after being hidden, and when nothing is happening
+- what they should do when the work is serious (any jokes should step back)
 - a name
 
-Then write two things.
+Match the vibe I chose in everything you write: every soul.md section, every bubble and every phrase. If I chose a sweet or gentle vibe, keep it warm all the way through, with no sarcasm, no backhanded compliments and no grumbling.
+
+Then write three things.
 
 1. soul.md: a Markdown file in this exact shape, written in the first person as the character:
    # <Name>
@@ -150,17 +165,55 @@ Then write two things.
    ## Running jokes   (optional, plus 4-5 example lines showing the tone)
    Don't mention any real people, companies or clients.
 
-2. lines.txt: 40 speech-bubble lines in the character's voice, each under 60 characters, grouped under these headers exactly:
-   [idle]          16 lines for when nothing is happening
-   [needs you]      8 lines for when something is waiting on me
-   [new result]     8 lines for when a new result arrives
-   [done]           8 lines for when a piece of work finishes
-   One line per bubble, no numbering, no quote marks. Don't mention real people, companies or clients.
+2. lines.txt: speech bubbles in the character's voice, each under 60 characters, one line per bubble, no numbering, no quote marks. Use these group headers exactly, in this order, with a "# ..." note line above each header saying when it's said (copy the notes below):
+   # Said every 45 to 100 minutes when nothing else is happening.
+   [idle]          16 lines
+   # Said when an Orca item starts waiting for me. Its title shows under the line.
+   [needs you]      8 lines
+   # Said when a new result arrives. Its title shows under the line.
+   [new result]     8 lines
+   # Said when a piece of running work finishes. Its title shows under the line.
+   [done]           8 lines
+   # Said when I tick a task off in the tasks panel (at most one every 2 minutes).
+   [task done]      6 lines
+   # Said when the familiar is shown again with the launcher or ctrl+opt+M.
+   [hello]          5 lines
+   # Said instead of the lines above when the item's title contains these words.
+   [title: morning brief]   2 lines
+   [title: end-of-day]      2 lines
+   # Said once a day at this time, 24-hour clock, weekdays.
+   [at 09:00]       2 lines (good morning)
+   [at 12:30]       2 lines (lunch)
+   [at 15:00]       2 lines (afternoon break)
+   [at 17:30]       2 lines (wrapping up)
+   [at 21:00]       2 lines (go rest)
+   Lines starting with # are notes and are never said. Don't mention real people, companies or clients.
 
-Put each file in its own code block so I can copy it.
+3. The "phrases" block for persona.json: JSON with exactly these keys, each a short string in the character's voice:
+   "phrases": {
+     "loading": "",               (dropdown, while it loads)
+     "mood_needs_you": "",        (dropdown header when something needs me)
+     "mood_new": "",              (dropdown header when new results are in)
+     "mood_running": "",          (dropdown header while work runs)
+     "mood_idle": "",             (dropdown header when all is quiet)
+     "empty_needs_you": "",       (dropdown, when nothing needs me)
+     "ask_placeholder": "",       (grey hint in the ask box; end with "(press Fn twice to talk)")
+     "ask_sent": "",              (after I send a question; say the answer comes in the Home chat)
+     "bubbles_off": "",           (alert when I turn bubbles off)
+     "bubbles_on": "",            (bubble when I turn them back on)
+     "no_home_chat": "",          (alert; must say it couldn't find the Home chat and ask if Orca is open)
+     "tasks_morning": "",         (heading of the morning bubble listing today's tasks, ends with a colon)
+     "tasks_empty": "",           (tasks panel when nothing is due today)
+     "tasks_add_placeholder": "", (grey hint in the add-a-task box)
+     "tasks_pick": "",            (bigger tasks view before I pick a task)
+     "tasks_big_hint": ""         (one line under the bigger tasks view's title)
+   }
+   Output it as plain JSON (no comments), starting with "phrases".
+
+Put each of the three in its own code block so I can copy it.
 ````
 
-Paste the results into `personas/pip/soul.md` and `personas/pip/lines.txt`, replacing what's there.
+Paste the results into `personas/pip/soul.md` and `personas/pip/lines.txt`, replacing what's there, and paste the `"phrases"` values over the ones in `personas/pip/persona.json` (step (c) below).
 
 ### (b) Look: an avatar and three animations
 
@@ -202,7 +255,7 @@ No animations yet? That's fine: with no `anim/*.webp` files, Familiar shows `ava
    - `"name"`: what the widget shows, like `"Pip"`
    - `"orca_bot"`: your Orca bot's exact name
    
-   While you're there, change the `"phrases"` to your character's voice, and the `"colors"` if you like. `personas/_template/README.md` explains every setting.
+   While you're there, paste in the `"phrases"` from the interview (or from `examples/lines/README.md`), and change the `"colors"` if you like. Each `"_name"` note in the file says when that phrase appears. `personas/_template/README.md` explains every setting.
 2. Install it:
    ```bash
    cd ~/Downloads/familiar
@@ -266,6 +319,8 @@ core/            the shared engine (you shouldn't need to edit this)
   status.py      reads Orca through the orca command and builds the dropdown
   familiar_tasks.lua  the tasks panel windows and file watching (Hammerspoon)
   tasks.py       reads and writes the tasks file and builds the tasks panel
+examples/
+  lines/         finished bubble lines in cozy, calm and playful tones, plus matching phrases
 docs/
   make-your-look.md   the shared art style: prompts for the avatar and animations
 personas/

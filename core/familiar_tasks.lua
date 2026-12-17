@@ -18,7 +18,7 @@ function T.resolvePath(cfg, id)
   return f
 end
 
--- ctx: id, name, pdir, core, cfg (persona tasks), iconFrame(), closeDropdown()
+-- ctx: id, name, pdir, core, cfg (persona tasks), iconFrame(), closeDropdown(), onTaskDone()
 function T.attach(ctx)
   local cfg = ctx.cfg or {}
   local file = T.resolvePath(cfg, ctx.id)
@@ -58,8 +58,10 @@ function T.attach(ctx)
 
   function self.reload() py({script, "load", file}, function(code, out) if code == 0 then push(out) end end) end
 
-  local function apply(op)
-    py({script, "apply", file, hs.json.encode(op)}, function(code, out) if code == 0 then push(out) end end)
+  local function apply(op, after)
+    py({script, "apply", file, hs.json.encode(op)}, function(code, out)
+      if code == 0 then push(out); if after then after() end end
+    end)
   end
 
   -- watch the folder, not the file: atomic writes (ours and the bot's) replace the file
@@ -188,7 +190,10 @@ function T.attach(ctx)
       if scheme and scheme:lower() ~= "javascript" then
         self.close(); hs.urlevent.openURL(b.url)
       end
-    elseif b.type == "toggle" or b.type == "add" or b.type == "update" or b.type == "delete" or b.type == "undelete" then
+    elseif b.type == "toggle" then
+      -- ticking a task off (not un-ticking) lets the familiar say a [task done] line
+      apply(b, (b.done and ctx.onTaskDone) and ctx.onTaskDone or nil)
+    elseif b.type == "add" or b.type == "update" or b.type == "delete" or b.type == "undelete" then
       apply(b)
     end
   end

@@ -38,6 +38,23 @@ Done. The snakes are insufferable about it.
 That's finished. Go look before it changes its mind.
 Complete. I'd celebrate, but I don't.
 
+# Said when you tick a task off on the tablet (at most one every 2 minutes).
+[task done]
+One less thing. The tablet grows lighter.
+Ticked. I'll allow it.
+Done. I've informed the snakes. They're thrilled.
+Look at you, finishing things.
+Crossed off. The stone remembers.
+Productive. Who are you and what have you done with my mortal?
+
+# Said when I'm shown again with the launcher or ctrl+opt+M.
+[hello]
+Oh. You're back.
+I was here the whole time. Staring.
+Summoned again. How flattering.
+Hello. The snakes noticed you first.
+Back from wherever mortals go.
+
 # Said instead of the lines above when a result's title contains these words.
 [title: email brief]
 Your inbox, distilled. Mostly noise.

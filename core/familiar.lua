@@ -40,7 +40,8 @@ local function parseHotkey(spec)
 end
 
 -- lines.txt: one bubble per line; "[group]" headers; "#" comments.
--- Groups: idle, needs you, new result, done, "title: <words>", "at HH:MM".
+-- Groups: idle, needs you, new result, done, task done, hello, "title: <words>", "at HH:MM".
+-- Any other [group] name is read into L.kinds too, so new groups need no parser change.
 local function readLines(path)
   local L = {kinds = {}, titles = {}, timed = {}, idle = {}}
   local f = io.open(path, "r")
@@ -76,6 +77,18 @@ local function findOrca(given)
   out = out and trim(out) or ""
   return out ~= "" and out or "orca"
 end
+
+-- A gate that lets something through at most once every `gap` seconds (the [task done] bubble).
+-- now() is passed in so tests can run it without Hammerspoon.
+function M.throttle(gap)
+  local last = nil
+  return function(now)
+    if last and now - last < gap then return false end
+    last = now
+    return true
+  end
+end
+M.TASK_DONE_GAP = 120   -- seconds between [task done] bubbles
 
 ---------------------------------------------------------------- show from outside
 -- hammerspoon://familiar-show shows every familiar (or just ?id=<persona id>).
@@ -502,12 +515,30 @@ function M.start(opts)
   refresh()
   I.timer = hs.timer.doEvery(30, refresh)
   I.objects = {icon = icon, face = face, panel = panel, bubble = bubble, uc = uc}
-  I.setOpen, I.hide, I.show, I.refresh = setOpen, hideAll, showAll, refresh   -- I.show is also what hammerspoon://familiar-show calls
+  I.setOpen, I.hide, I.show, I.refresh = setOpen, hideAll, showAll, refresh   -- I.show is replaced below with show + [hello]
   I.voice = function() pendingVoice = true end
 
+  -- a bubble that isn't about an Orca event: skipped (returns false) when the dropdown is open,
+  -- the familiar is hidden, another bubble is showing, bubbles are off or a quiet app is in front
   local function chatter(text)
-    if not text or isOpen or not icon:isShowing() or bubbleBusy or appQuiet() then return end
+    if not text or quiet or isOpen or not icon:isShowing() or bubbleBusy or appQuiet() then return false end
     say({kind = "", line = text, title = ""})
+    return true
+  end
+
+  -- [hello]: said when the familiar is shown by the launcher (hammerspoon://familiar-show) or the hide/show hotkey
+  local function hello()
+    I.helloTimer = hs.timer.doAfter(0.6, function() chatter(pick(LINES.kinds["hello"])) end)
+  end
+  I.show = function() showAll(); hello() end
+
+  -- [task done]: said when you tick a task in the tasks panel, at most once every 2 minutes
+  local taskDoneGate = M.throttle(M.TASK_DONE_GAP)
+  local function taskDone()
+    local list = LINES.kinds["task done"]
+    if not list or #list == 0 then return end
+    if not (icon:isShowing() and not isOpen and not bubbleBusy and not quiet and not appQuiet()) then return end
+    if taskDoneGate(hs.timer.secondsSinceEpoch()) then chatter(pick(list)) end
   end
 
   I.hotkeys = {}
@@ -523,7 +554,7 @@ function M.start(opts)
     if isOpen then startVoice() else setOpen(true) end
   end)
   bind(HK.hide_show, function()
-    if icon:isShowing() then hideAll() else showAll() end
+    if icon:isShowing() then hideAll() else I.show() end
   end)
   bind(HK.bubbles_on_off, function()
     quiet = not quiet
@@ -551,6 +582,7 @@ function M.start(opts)
     if okT then
       local okA, t = pcall(FT.attach, {id = ID, name = NAME, pdir = pdir, core = core, cfg = TASKS,
         iconFrame = function() return icon:frame() end,
+        onTaskDone = taskDone,
         closeDropdown = function() if isOpen then setOpen(false) end end})
       if okA then tasks = t; I.tasks = t else print("familiar: tasks panel failed to start: " .. tostring(t)) end
     else
@@ -608,7 +640,7 @@ M.readLines = readLines   -- exposed for tests
 function M.stop(id)
   local I = M.instances[id]
   if not I then return end
-  for _, t in ipairs({"timer", "idle", "clock", "drag", "bubbleTimer", "bubbleNext", "voiceTimer", "dictTimer"}) do
+  for _, t in ipairs({"timer", "idle", "clock", "drag", "bubbleTimer", "bubbleNext", "voiceTimer", "dictTimer", "helloTimer"}) do
     if I[t] then I[t]:stop() end
   end
   for _, h in ipairs(I.hotkeys or {}) do h:delete() end

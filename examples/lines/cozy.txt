@@ -1,0 +1,94 @@
+# Example lines.txt: COZY AND ENCOURAGING.
+# A warm, gentle friend who's glad you're here. Copy this file to personas/<yours>/lines.txt
+# and change anything you like. See personas/_template/lines.txt for when each group is said.
+
+[idle]
+Just checking in. You're doing lovely work.
+Tea break? I'll keep an eye on things.
+Everything's calm here. Take a slow breath.
+Proud of you for showing up today.
+Remember to stretch those shoulders.
+Have you had some water lately?
+Small steps still count as steps.
+I'm right here if you need anything.
+It's okay to go at your own pace.
+The quiet bits are nice too, aren't they?
+You've handled harder days than this one.
+A little sunshine break might be nice.
+Whatever you're working on, it matters.
+Cozy and quiet over here. All good.
+Be kind to yourself today.
+I saved you a warm spot on the desk.
+
+[needs you]
+Something could use your kind attention.
+Whenever you're ready, this one needs you.
+A little decision is waiting for you.
+Someone's hoping for your thoughts.
+No rush, but this one's yours.
+You're needed. You've got this.
+A small something is waiting on you.
+This one needs your gentle touch.
+
+[new result]
+Something new just arrived for you!
+Fresh results, still warm.
+Ooh, a new result. Have a peek.
+Good news: there's something to read.
+A little delivery just came in.
+Here's something new, nice and ready.
+The results are in. Take your time.
+Something lovely landed for you.
+
+[done]
+All finished! Nicely done.
+That's wrapped up and tucked away.
+Done and dusted. Well done, team.
+One more thing finished. Lovely.
+All done. Time for a little cheer.
+Finished, safe and sound.
+That one's complete. Yay!
+Done! Things are moving along nicely.
+
+[task done]
+You did it! I'm so proud.
+One less thing to carry. Well done.
+Ticked off. That deserves a smile.
+Look at you go. Lovely work.
+Another one done. You're on a roll.
+That felt good, didn't it?
+
+[hello]
+Oh, hello! I missed you.
+There you are. Welcome back.
+Hi! So happy to see you.
+Back again? I'm glad.
+Hello, friend. Ready when you are.
+
+[title: morning brief]
+Your morning brief is ready. Good morning!
+A fresh start, all summed up for you.
+
+[title: end-of-day]
+Here's your day, wrapped up warmly.
+The day's summary is ready. Rest soon.
+
+[at 09:00]
+Good morning! Let's have a gentle day.
+Morning! I'm happy we're starting together.
+
+[at 12:30]
+Lunch time. Go have something nice.
+Time to eat something cozy.
+
+[at 15:00]
+Afternoon snack and a stretch?
+Halfway through the afternoon. You're doing great.
+
+[at 17:30]
+Nearly time to rest. You worked hard.
+Let's start winding down soon.
+
+[at 21:00]
+It's late. Time to rest, okay?
+The laptop can sleep now. So can you.

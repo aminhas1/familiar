@@ -1,29 +1,48 @@
 # Speech bubbles for your familiar. One bubble per line.
 # Lines starting with # are notes and are never said. Blank lines are ignored.
-# A line in [square brackets] starts a group. Every group is optional.
+# A line in [square brackets] starts a group. Every group is optional: leave one out and that
+# moment simply has no bubble (for [needs you], [new result] and [done] the bubble then just says
+# "Needs you", "New result" or "Done").
 # Keep each line short: under about 60 characters reads best.
+# Write every line in YOUR character's voice. Medusa is dry and sarcastic; yours doesn't have to be.
+# Finished examples in other tones: examples/lines/ (cozy, calm, playful).
+#
+# Bubbles never show while the dropdown is open, while bubbles are off (ctrl+opt+B), or while an
+# app from persona.json "quiet" is in front (Orca by default). Only [needs you] still speaks then.
 
-# Said every 45 to 100 minutes when nothing else is happening.
+# Said every 45 to 100 minutes when nothing else is happening and nothing needs you.
+# (The gap is persona.json bubbles.idle_every_min_minutes / idle_every_max_minutes.)
 [idle]
 CHANGE ME: an idle line in your character's voice.
 CHANGE ME: another idle line.
 
-# Said when an Orca item starts waiting for you.
+# Said when an Orca item starts waiting for you (a decision, an approval, a question).
+# The item's title shows under the line.
 [needs you]
 CHANGE ME: something needs you.
 
-# Said when a new result lands (a bot run finished with an answer).
+# Said when a new result lands (a bot run finished with an answer). The result's title shows under the line.
 [new result]
 CHANGE ME: a new result is in.
 
-# Said when work that was running stops.
+# Said when work that was running stops. The work's title shows under the line.
 [done]
 CHANGE ME: something finished.
 
-# Optional: said instead of the lines above when a result's title contains these words.
+# Said when you tick a task off in the tasks panel. At most one every 2 minutes.
+[task done]
+CHANGE ME: a task got ticked off.
+
+# Said when the familiar is shown with the launcher app or the hide/show hotkey (ctrl+opt+M).
+[hello]
+CHANGE ME: a hello when I reappear.
+
+# Optional: said instead of the [needs you] / [new result] / [done] lines when the item's title
+# contains these words (not case sensitive). Add as many [title: ...] groups as you like.
 # [title: morning brief]
 # Your morning brief is ready.
 
-# Optional: said once a day at this time, 24-hour clock (weekdays only unless you change persona.json).
+# Optional: said once a day at this time, 24-hour clock (weekdays only unless you set
+# bubbles.timed_lines_weekdays_only to false in persona.json). Add as many [at HH:MM] groups as you like.
 # [at 12:30]
 # Lunch time.

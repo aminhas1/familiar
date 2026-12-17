@@ -27,4 +27,8 @@ You must change three things: `id`, `name` and `orca_bot`. Everything else has a
 - **close_button**: what the ✕ in the dropdown does. `hide` hides the familiar (bring it back with the hide/show hotkey). `quit` quits Hammerspoon.
 - **hotkeys.tasks**: opens the tasks panel (default `ctrl+alt+t`).
 - **tasks**: the tasks panel. `panel` turns it on or off. `title` is the panel's name (for example `"Pip's list"`). `file` is where the task list lives; leave it `""` to use `~/.familiar/<id>/tasks.json`, or pass a path at install with `--tasks-file`. `morning_bubble` and `morning_after` control the once-a-day bubble naming up to three of today's tasks. There's no count on the avatar: the count of today's tasks shows on the "☑ My tasks" button in the dropdown, so the red/green dot stays the only thing on the face.
-- **phrases**: the fixed bits of text the familiar says in the dropdown, the tasks panel (`tasks_morning`, `tasks_empty`, `tasks_add_placeholder`, `tasks_big_hint`) and alerts. Write them in your character's voice.
+- **phrases**: every fixed bit of text the familiar shows: the dropdown (`loading`, `mood_*`, `empty_needs_you`, `ask_placeholder`, `ask_sent`), alerts and bubbles (`bubbles_off`, `bubbles_on`, `no_home_chat`, `tasks_morning`) and the tasks panel (`tasks_empty`, `tasks_add_placeholder`, `tasks_pick`, `tasks_big_hint`). The `"_name"` line above each one says when it appears. Write them in your character's voice; `examples/lines/README.md` has ready-made sets in cozy, calm and playful tones.
+
+## lines.txt groups
+
+`[idle]`, `[needs you]`, `[new result]`, `[done]`, `[task done]` (you ticked off a task, at most one every 2 minutes), `[hello]` (shown again with the launcher or the hide/show hotkey), any number of `[title: words]` and `[at HH:MM]`. The notes in `lines.txt` say when each is said. Finished examples: `examples/lines/`.

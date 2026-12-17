@@ -1,11 +1,9 @@
 {
   "_help": "Fill in the CHANGE ME values. Field-by-field notes are in README.md in this folder. Keys starting with _ are ignored.",
-
   "id": "my-familiar",
   "name": "CHANGE ME: the name shown on the widget",
   "orca_bot": "CHANGE ME: your Orca bot's exact name, same capitals and spaces",
   "show_other_bots": true,
-
   "size": 64,
   "colors": {
     "bg": "#1e1f24",
@@ -23,29 +21,26 @@
     "red": "#e0645a",
     "green": "#6ab873"
   },
-
   "hotkeys": {
     "ask": "ctrl+alt+space",
     "hide_show": "ctrl+alt+m",
     "bubbles_on_off": "ctrl+alt+b",
     "tasks": "ctrl+alt+t"
   },
-
   "bubbles": {
     "idle_every_min_minutes": 45,
     "idle_every_max_minutes": 100,
     "timed_lines_weekdays_only": true,
     "max_queued": 4
   },
-
   "quiet": {
-    "when_these_apps_are_in_front": ["Orca"],
+    "when_these_apps_are_in_front": [
+      "Orca"
+    ],
     "needs_you_still_speaks": true,
     "mac_notifications": true
   },
-
   "close_button": "hide",
-
   "tasks": {
     "panel": true,
     "title": "",
@@ -53,21 +48,39 @@
     "morning_bubble": true,
     "morning_after": "08:00"
   },
-
+  "_phrases_help": "Every fixed bit of text the familiar shows. Each \"_name\" line says when \"name\" appears (keys starting with _ are ignored). Write them in your character's voice.",
   "phrases": {
+    "_loading": "Dropdown: shown for a moment while it loads.",
     "loading": "Loading…",
+    "_mood_needs_you": "Dropdown header, under the name, when something needs you.",
     "mood_needs_you": "Something needs you.",
+    "_mood_new": "Dropdown header when new results are in.",
     "mood_new": "New results are in.",
+    "_mood_running": "Dropdown header while work is running.",
     "mood_running": "Work is running.",
+    "_mood_idle": "Dropdown header when all is quiet.",
     "mood_idle": "All quiet.",
+    "_empty_needs_you": "Dropdown: the 'Needs you' section when nothing needs you.",
     "empty_needs_you": "Nothing needs you right now.",
+    "_ask_placeholder": "Dropdown: grey hint text in the ask box.",
     "ask_placeholder": "Ask me… (press Fn twice to talk)",
+    "_ask_sent": "Dropdown: shown after you send a question.",
     "ask_sent": "Sent to my Home chat. I'll answer there.",
+    "_bubbles_off": "Alert at the top of the screen when you turn bubbles off (ctrl+opt+B).",
     "bubbles_off": "Bubbles off.",
+    "_bubbles_on": "Bubble said when you turn bubbles back on (ctrl+opt+B).",
     "bubbles_on": "Bubbles back on.",
+    "_no_home_chat": "Alert when the ask box can't find your bot's Home chat in Orca.",
     "no_home_chat": "Couldn't find my Home chat. Is Orca open?",
+    "_tasks_morning": "Heading of the once-a-day bubble that names today's tasks.",
     "tasks_morning": "Today:",
+    "_tasks_empty": "Tasks panel: shown when nothing is due today.",
     "tasks_empty": "Nothing for today.",
-    "tasks_add_placeholder": "Add a task for today…"
+    "_tasks_add_placeholder": "Tasks panel: grey hint text in the add-a-task box.",
+    "tasks_add_placeholder": "Add a task for today…",
+    "_tasks_pick": "Bigger tasks view: shown on the right before you pick a task.",
+    "tasks_pick": "Pick a task on the left to see what it's about.",
+    "_tasks_big_hint": "Bigger tasks view: one line under the title.",
+    "tasks_big_hint": "Every task with its details. Change dates, move groups, take notes."
   }
 }

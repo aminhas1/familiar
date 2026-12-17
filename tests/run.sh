@@ -47,6 +47,79 @@ check "showFromURL shows every familiar, or only ?id=" lua -e "
   M.showFromURL({id='b'}); assert(n.a==1 and n.b==2)
   M.showFromURL(nil); assert(n.a==2 and n.b==3)"
 
+echo "Bubble groups and phrases (every pop-up the engine can say)"
+GROUPS_PY='
+import re, sys
+def groups(p):
+    g = []
+    for l in open(p, encoding="utf-8"):
+        l = l.strip()
+        if re.match(r"^\[.*\]$", l): g.append(l[1:-1].strip().lower())
+    return g
+def lines(p):
+    out, cur = {}, "idle"
+    for l in open(p, encoding="utf-8"):
+        l = l.strip()
+        if not l or l.startswith("#"): continue
+        if re.match(r"^\[.*\]$", l): cur = l[1:-1].strip().lower(); out.setdefault(cur, []); continue
+        out.setdefault(cur, []).append(l)
+    return out
+'
+CORE_GROUPS="idle|needs you|new result|done|task done|hello"
+check "template lines.txt has every group with a note above it" $PY -c "$GROUPS_PY
+src=open(sys.argv[1]).read().splitlines()
+need='$CORE_GROUPS'.split('|')
+assert groups(sys.argv[1])[:len(need)]==need, groups(sys.argv[1])
+for i,l in enumerate(src):
+    if l.strip().strip('[]').lower() in need and l.startswith('['): assert src[i-1].startswith('#'), l
+assert '# [title:' in open(sys.argv[1]).read() and '# [at ' in open(sys.argv[1]).read()" "$HERE/personas/_template/lines.txt"
+check "medusa has [task done] and [hello] lines" $PY -c "$GROUPS_PY
+L=lines(sys.argv[1]); assert len(L.get('task done',[]))>=4 and len(L.get('hello',[]))>=4" "$HERE/personas/medusa/lines.txt"
+for ex in cozy calm playful; do
+  check "examples/lines/$ex.txt fills every group, a title and timed lines, all under 60 chars" $PY -c "$GROUPS_PY
+L=lines(sys.argv[1])
+for g in '$CORE_GROUPS'.split('|'): assert len(L.get(g,[]))>=5, g
+assert any(k.startswith('title:') and L[k] for k in L) and sum(1 for k in L if k.startswith('at ') and L[k])>=4
+long=[l for v in L.values() for l in v if len(l)>60]; assert not long, long
+assert not any('CHANGE ME' in l for v in L.values() for l in v)" "$HERE/examples/lines/$ex.txt"
+  check "examples/lines/$ex.txt parses in the engine" lua -e "
+    package.path='$HERE/core/?.lua;'..package.path
+    local L=require('familiar').readLines('$HERE/examples/lines/$ex.txt')
+    assert(#L.idle>=10 and #L.kinds['task done']>=5 and #L.kinds['hello']>=5 and #L.timed>=4 and #L.titles>=1)"
+done
+check "examples are not sarcastic Medusa copies (no snakes, no stone)" bash -c "! grep -qiE 'snake|stone|medusa|mortal' '$HERE'/examples/lines/*.txt"
+# every phrase key the engine reads, from the code itself
+PH_KEYS="$(grep -ohE "phrase\(['\"][a-z_]+['\"]|PH\.get\(['\"][a-z_]+['\"]" "$HERE"/core/*.lua "$HERE"/core/*.py | sed -E "s/.*\(['\"]//; s/['\"]$//" | sort -u | tr '\n' ' ')"
+check "engine reads at least 16 phrase keys (found: $PH_KEYS)" test "$(echo $PH_KEYS | wc -w | tr -d ' ')" -ge 16
+for p in _template medusa; do
+  check "$p/persona.json has every phrase the engine reads, each with a _note" $PY -c "
+import json,sys; ph=json.load(open(sys.argv[1]))['phrases']
+for k in sys.argv[2].split():
+    assert ph.get(k), 'missing '+k
+    assert ph.get('_'+k), 'no note for '+k" "$HERE/personas/$p/persona.json" "$PH_KEYS"
+done
+check "examples/lines/README.md phrase sets cover every key" $PY -c "
+import json,re,sys
+blocks=re.findall(r'\`\`\`json\n(.*?)\`\`\`', open(sys.argv[1]).read(), re.S); assert len(blocks)==3
+for b in blocks:
+    ph=json.loads('{'+b+'}')['phrases']
+    for k in sys.argv[2].split(): assert ph.get(k), k" "$HERE/examples/lines/README.md" "$PH_KEYS"
+check "README interview asks for every phrase key and every group" $PY -c "
+import sys; s=open(sys.argv[1]).read(); a=s.index('### (a) Personality'); b=s.index('### (b) Look'); s=s[a:b]
+for k in sys.argv[2].split(): assert '\"'+k+'\"' in s, k
+for g in ['[idle]','[needs you]','[new result]','[done]','[task done]','[hello]','[title:','[at ']: assert g in s, g
+assert 'never default to sarcasm' in s and 'Cozy and encouraging' in s and 'like Medusa' in s" "$HERE/README.md" "$PH_KEYS"
+
+echo "[task done] and [hello] in the engine"
+check "throttle: once per 2 minutes" lua -e "
+  package.path='$HERE/core/?.lua;'..package.path
+  local M=require('familiar'); assert(M.TASK_DONE_GAP==120)
+  local g=M.throttle(M.TASK_DONE_GAP)
+  assert(g(1000)==true and g(1050)==false and g(1119)==false and g(1120)==true and g(1121)==false)"
+check "ticking a task (done=true) calls onTaskDone; un-ticking doesn't" grep -q 'apply(b, (b.done and ctx.onTaskDone) and ctx.onTaskDone or nil)' "$HERE/core/familiar_tasks.lua"
+check "familiar.lua passes onTaskDone and gates it (quiet, hidden, busy, quiet apps)" bash -c "grep -q 'onTaskDone = taskDone' '$HERE/core/familiar.lua' && grep -q 'taskDoneGate(hs.timer.secondsSinceEpoch())' '$HERE/core/familiar.lua' && grep -q 'not quiet and not appQuiet()' '$HERE/core/familiar.lua'"
+check "launcher URL and hide/show hotkey both say [hello]" bash -c "grep -q 'I.show = function() showAll(); hello() end' '$HERE/core/familiar.lua' && grep -q 'if icon:isShowing() then hideAll() else I.show() end' '$HERE/core/familiar.lua'"
+
 echo "status.py with a stubbed orca"
 cat > "$TMP/orca" <<'EOF'
 #!/bin/bash
@@ -213,7 +286,7 @@ assert m[0] == {"type": "toggle", "done": True, "key": "u-20261217-01"}, m[0]
 assert m[1] == {"type": "add", "title": "Ask O'Neil </script>"}, m[1]
 assert m[2] == {"type": "close"}, m[2]
 EOF
-  check "big page: close ✕, collapse ⤡ and the what-is-this line in the header" bash -c "grep -q 'id=\"x\"' '$TMP/big.html' && grep -q 'id=\"shrink\"' '$TMP/big.html' && grep -q 'Every task with its details' '$TMP/big.html'"
+  check "big page: close ✕, collapse ⤡ and the what-is-this line in the header" bash -c "grep -q 'id=\"x\"' '$TMP/big.html' && grep -q 'id=\"shrink\"' '$TMP/big.html' && grep -q 'Everything carved so far' '$TMP/big.html'"
   DOM="$(render "$TMP/big.html" 760 600 "$SH/tasks-big-header.png" "window.__m=[];window.webkit={messageHandlers:{familiartasks:{postMessage:m=>window.__m.push(m)}}};
     window.select('m-20261217-03');
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
@@ -226,7 +299,7 @@ m = json.loads(sys.argv[1])
 assert [x["type"] for x in m] == ["closebig", "closebig", "collapse"], m
 assert m[0]["key"] == "m-20261217-03"
 EOF
-  check "big view header is visible in the render" bash -c "printf '%s' \"\$1\" | grep -q 'class=\"about\" id=\"about\">Every task with its details'" _ "$DOM"
+  check "big view header is visible in the render" bash -c "printf '%s' \"\$1\" | grep -q 'class=\"about\" id=\"about\">Everything carved so far'" _ "$DOM"
   render "$TMP/drop-count.html" 320 460 "$SH/dropdown-button.png" "" >/dev/null
   if [ -n "${SHOTS:-}" ]; then cp "$TMP/drop-count.html" "$SH/dropdown.html"; fi
   DOM="$(render "$TMP/compact.html" 340 500 "$SH/tasks-delete-undo.png" "window.__m=[];window.webkit={messageHandlers:{familiartasks:{postMessage:m=>window.__m.push(m)}}};

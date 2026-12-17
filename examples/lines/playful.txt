@@ -1,0 +1,94 @@
+# Example lines.txt: BUBBLY AND PLAYFUL.
+# Bouncy, silly and easily delighted. Copy this file to personas/<yours>/lines.txt
+# and change anything you like. See personas/_template/lines.txt for when each group is said.
+
+[idle]
+Boop! Just saying hi.
+I counted the pixels on your screen. Lots!
+Is it snack o'clock yet? Asking for me.
+Wheee, nothing's on fire!
+I'm practising my happy dance.
+Fun fact: you're doing great.
+Wiggle break! Shake out those hands.
+Drink some water! Hydration station!
+I just learned to spin. Watch! Okay, I fell.
+What if clouds are just sky marshmallows?
+Still here! Still bouncy!
+Quiet day. Perfect for daydreaming.
+High five! Okay, imagine it. Great.
+I named the cursor Sir Clicksalot.
+Tiny reminder: you're awesome.
+La la la, keeping watch!
+
+[needs you]
+Psst! Something needs you!
+Ooh, ooh, your turn!
+Somebody's waving at you!
+Ding ding! A thing needs you!
+Your superpowers are needed!
+Alert! Alert! (A friendly one.)
+Tap tap, this one's for you!
+Calling all you! Calling all you!
+
+[new result]
+Ta-da! Something new!
+New stuff! New stuff!
+A shiny new result just popped in!
+Special delivery! Beep boop!
+Fresh results, hot out of the oven!
+Look look look, it's here!
+Ooh, a new thing to read!
+Yay, new results! Confetti!
+
+[done]
+Done! Let's party!
+Finished! Woo-hoo!
+Ta-da, all done!
+Mission complete! *salutes*
+Ding! Fresh out of the oven.
+Wrapped up with a bow!
+Done-zo!
+Ka-chow, finished!
+
+[task done]
+WOO! Task smashed!
+Check! Check it out!
+You did the thing!
+Boom! Another one bites the dust.
+Happy dance for you!
+That checkbox looks great on you.
+
+[hello]
+Boo! I'm back!
+Hiiii! Did you miss me?
+Ta-da! Here I am!
+Peekaboo!
+Hello hello hello!
+
+[title: morning brief]
+Morning brief! Rise and shine!
+Your morning news is here! Extra extra!
+
+[title: end-of-day]
+Day recap! What a ride!
+The day in a nutshell. Crunch crunch.
+
+[at 09:00]
+Good morning, sunshine!
+Rise and shine! Big day of fun ahead!
+
+[at 12:30]
+Lunch time! Nom nom nom!
+Food! Go get food!
+
+[at 15:00]
+Afternoon wiggle break!
+Snack attack time!
+
+[at 17:30]
+Almost done for the day! Woo!
+Wrap-up time! Last lap!
+
+[at 21:00]
+Bedtime for laptops! Nighty night!
+Go rest! I'll guard the desk.

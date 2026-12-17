@@ -1,0 +1,94 @@
+# Example lines.txt: CALM AND GENTLE.
+# Quiet, steady and unhurried, like a deep breath. Copy this file to personas/<yours>/lines.txt
+# and change anything you like. See personas/_template/lines.txt for when each group is said.
+
+[idle]
+All is still.
+Breathe in. Breathe out.
+Nothing is pressing right now.
+One thing at a time.
+The day is unfolding as it should.
+Unclench your jaw. Drop your shoulders.
+A good moment to look away from the screen.
+Steady progress is still progress.
+I'm here, quietly keeping watch.
+Some water might be nice.
+Notice where you are for a moment.
+There's time.
+Clear water, clear mind.
+Rest your eyes for a few seconds.
+Calm over here.
+Let the small things be small.
+
+[needs you]
+Something is waiting for you, when you're ready.
+A decision would like your attention.
+There's a question for you.
+When you have a moment, this needs you.
+Something is asking for you.
+A gentle nudge: this one is yours.
+Your input is needed here.
+Something needs a look from you.
+
+[new result]
+A new result has arrived.
+Something new is ready to read.
+New results are in.
+There's something fresh to look at.
+A result came in, quietly.
+New work is ready when you are.
+Something has landed for you.
+A new answer is waiting.
+
+[done]
+That work is finished.
+Complete.
+It's done. One less thing in motion.
+That has come to a close.
+Finished, and settled.
+The work is done.
+All wrapped up.
+Done. Things are a little lighter now.
+
+[task done]
+Done. Let it go.
+One less thing on your mind.
+Nicely finished.
+That's complete. Take a breath.
+Set down. Well done.
+Another one finished, gently.
+
+[hello]
+Hello again.
+Welcome back.
+I'm here.
+Good to see you.
+Back, and ready when you are.
+
+[title: morning brief]
+Your morning brief is ready.
+The morning, summed up quietly.
+
+[title: end-of-day]
+The day, gathered together.
+Your end-of-day summary is here.
+
+[at 09:00]
+Good morning. Begin gently.
+Morning. Let's take this one step at a time.
+
+[at 12:30]
+Time for lunch. Step away for a while.
+A pause for food would be good.
+
+[at 15:00]
+A quiet afternoon break, perhaps.
+Stand up, stretch, look outside.
+
+[at 17:30]
+The day is winding down.
+Time to bring things to a close.
+
+[at 21:00]
+It's evening. Time to rest.
+Let the work wait until tomorrow.
