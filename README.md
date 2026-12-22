@@ -2,7 +2,7 @@
 
 ## The easy way
 
-Already have Orca and your own bot? Paste this into your bot's **Home chat** and it does the rest with you:
+Already have Orca and your own bot? Paste this into your bot's **Home Chat** (in Orca's left sidebar, under your bot's name in **Bots**) and it does the rest with you:
 
 ```text
 Install Familiar for me: https://github.com/aminhas1/familiar. Follow INSTALL-WITH-ORCA.md in that repo, ask me before installing anything, and walk me through each step.
@@ -59,16 +59,18 @@ Orca's bots run on an AI subscription you already have (for example Claude). If 
 
 ### 4. Create your own bot and pick its name
 
-<!-- TODO: verify the exact click-path on screen. Verified from Orca 1.4.312's own UI text: the left sidebar has a "Bots" section with a "New bot" option ("New bot or group", then "Start from scratch" or "Browse templates"); the New bot window has "Name", "Who it is and what it does" and "Create"; each bot has a "Home Chat". -->
-1. In Orca's left sidebar, find the **Bots** section and choose **New bot** (it may be behind a **+** button labelled *New bot or group*). Choose **Start from scratch**.
-2. **Name:** type your bot's name. Calling it **Medusa** makes the Familiar install a little shorter, but any name works.
-3. **Who it is and what it does:** one sentence, for example *"I keep my owner's daily work moving and tell them what needs them."* This becomes the first line of the bot's personality file (its SOUL.md); you'll replace it with a full personality later.
+<!-- Checked against Orca 1.4.318's own UI text: the left sidebar has a "Bots" section with a "New bot or group" button and a "New bot" option; the New bot window has "Name" ("Name your bot"), a "Who it is and what it does" box, an optional "Template" ("Browse templates") and "Create"; each bot has a "Home Chat"; bot settings are under Settings › Bots › <bot name> (also "Bot settings…" on the bot's row). Not yet clicked through on a fresh Mac. -->
+1. In Orca's left sidebar, find the **Bots** section and choose **New bot** (it may be behind a **+** button labelled *New bot or group*). Skip templates for now.
+2. **Name** (*Name your bot*): type your bot's name. Calling it **Medusa** makes the Familiar install a little shorter, but any name works.
+3. **Who it is and what it does:** one sentence in that box, for example *"I keep my owner's daily work moving and tell them what needs them."* This becomes the first line of the bot's personality file (its SOUL.md); you'll replace it with a full personality later.
 4. Click **Create**.
-5. **Write down the bot's exact name**, with the same capitals and spaces. You'll give it to the Familiar installer as `--bot "Exact Name"`, and **it must match exactly** ("Medusa" and "medusa" are different bots to Familiar). Familiar uses it to find your bot's Home chat.
+5. **Write down the bot's exact name**, with the same capitals and spaces. You'll give it to the Familiar installer as `--bot "Exact Name"`, and **it must match exactly** ("Medusa" and "medusa" are different bots to Familiar). Familiar uses it to find your bot's Home Chat.
 
-### 5. Find your bot's Home chat
+### 5. Find your bot's Home Chat and settings
 
-Every bot has one main conversation called its **Home chat**. It's listed under your bot's name in the **Bots** section of the left sidebar. This is where you talk to your bot, and where it reports back. When you type in Familiar's ask box, your message lands here.
+Every bot has one main conversation called its **Home Chat**. It's listed under your bot's name in the **Bots** section of Orca's left sidebar, labelled **Home Chat**. This is where you talk to your bot, and where it reports back. When you type in Familiar's ask box, your message lands here.
+
+Your bot's settings (its **Soul**, **Memory**, **Tools**, **Connectors** and **Notifications**) are in **Settings › Bots**: open Orca's Settings, choose **Bots**, then click your bot. You can also choose **Bot settings…** from your bot's menu in the sidebar.
 
 ### 6. Give your bot its personality
 
@@ -85,14 +87,14 @@ Familiar is the face; the work happens in your Orca bot. Once your bot exists, c
 
 ### 1. Connect your tools (in Orca)
 
-Ask your bot in its Home chat: *"What's connected?"* It shows a Connect card for anything missing. Connect what you use:
+Ask your bot in its Home Chat: *"What's connected?"* It shows a Connect card for anything missing. Connect what you use:
 
 - **Gmail + Google Calendar**: for the morning email brief and your schedule. Read only is enough.
 - **Granola**: your meeting notes, so it can review each call. Add Granola as a connector in your Claude settings (claude.ai › Settings › Connectors), signed in to the same Granola account.
 - **Slack, Linear, GitHub**: optional, if your work lives there.
 
-<!-- TODO: Granola is not an Orca connector. Verified on the author's Mac: a Claude Code session inside Orca gets Granola from the claude.ai Granola connector. Not verified: whether a new bot sees claude.ai connectors by default. `orca bot tools` says host MCP servers reach a bot only when "Bot settings › Tools" has them on; confirm whether that switch also covers claude.ai connectors. -->
-Granola works only if your bot runs on Claude and Claude is signed in with the same claude.ai account. If your bot says it can't see Granola, open the bot's settings, go to **Tools**, and turn on the tools from your Claude.
+<!-- TODO: Granola is not an Orca connector. Verified on the author's Mac: a Claude Code session inside Orca gets Granola from the claude.ai Granola connector. Not verified: whether a new bot sees claude.ai connectors by default. Orca 1.4.318's Tools section lists "N more from your Claude Code" next to the bot's own tools; confirm that this covers claude.ai connectors. -->
+Granola works only if your bot runs on Claude and Claude is signed in with the same claude.ai account. If your bot says it can't see Granola, open **Settings › Bots › (your bot) › Tools** and turn on the tools from your Claude.
 
 Your bot only reads what you connect, and only what your own accounts can already see.
 
@@ -201,7 +203,7 @@ cd familiar
 bash install.sh personas/medusa --bot "Your bot's exact name"
 ```
 
-- Replace `Your bot's exact name` with your bot's name from [Step 0](#4-create-your-own-bot-and-pick-its-name), exactly as it appears in Orca (capitals and spaces count), keeping the quotes. If it doesn't match, the ask box can't find your bot's Home chat. If your bot is called **Medusa**, you can leave off `--bot "…"` entirely.
+- Replace `Your bot's exact name` with your bot's name from [Step 0](#4-create-your-own-bot-and-pick-its-name), exactly as it appears in Orca (capitals and spaces count), keeping the quotes. If it doesn't match, the ask box can't find your bot's Home Chat. If your bot is called **Medusa**, you can leave off `--bot "…"` entirely.
 - If `git` asks to install developer tools, say yes and run the line again. Or skip git: on the GitHub page click **Code → Download ZIP**, unzip it, and use `cd ~/Downloads/familiar-main` instead of the first three lines.
 - Want the task list somewhere particular (for example where your bot already writes it)? Add `--tasks-file /path/to/tasks.json`. Otherwise it lives in `~/.familiar/<persona id>/tasks.json`.
 - Suggested: keep it in your bot's own folder, so the bot finds it easily: `--tasks-file ~/.orca/bots/<your bot's folder>/tasks.json`. Each bot has a folder in `~/.orca/bots/`, named after the bot in lowercase (for a bot called Medusa: `--tasks-file ~/.orca/bots/medusa/tasks.json`). <!-- TODO: verified only for a one-word name; check the folder name Orca uses for a bot name with spaces or capitals in the middle. -->
@@ -213,7 +215,7 @@ Medusa appears in the top-right corner of your screen. Drag her wherever you lik
 ## Using it
 
 - **Click** the face for the dropdown. Click any row to open that chat in Orca.
-- **Type in the ask box** and press Return to send a message to your bot's Home chat. The answer shows up in Orca.
+- **Type in the ask box** and press Return to send a message to your bot's Home Chat. The answer shows up in Orca.
 - **Status dot:** red with a number = that many things need you. Green = new results since you last opened the dropdown.
 - **Right-click** the face (or press ⌃ ⌥ T) for your task list. See [Tasks](#tasks).
 - **Speech bubbles** pop up now and then, when something new happens, when you tick off a task, and when your familiar comes back after being hidden. Click a bubble to open what it's about. Familiar stays quiet while Orca is the app in front, since you're already looking.
@@ -385,7 +387,7 @@ You need one picture and, optionally, three short looping animations:
 | File | What | Size |
 |---|---|---|
 | `avatar.png` | The character's face, centred, plain or dark background | Square, 512 × 512 |
-| `anim/idle.webp` | Calm: blinking, a little movement. Shown most of the time. | Square, 256 × 256, 2–4 s loop |
+| `anim/idle.webp` | Calm: blinking, a little movement. Shown most of the time. | Square, 256 × 256, 2–4 s loop, under ~1 MB |
 | `anim/busy.webp` | Working: concentrating, eyes moving. Shown while work runs. | same |
 | `anim/alert.webp` | Attention: looks at you. Shown when something needs you. | same |
 
@@ -395,19 +397,27 @@ The face shows in a small circle (64 points), so keep the face big and centred, 
 
 #### Convert the animations to webp
 
-Familiar plays animated webp files. Download each video (MP4) and name them `idle.mp4`, `busy.mp4` and `alert.mp4`. You need **ffmpeg** (install it once with `brew install ffmpeg`; if you don't have Homebrew, see https://brew.sh). In Terminal, go to where the MP4s are and run:
+Familiar plays animated **.webp** files, not videos. Medusa's were made in Higgsfield and converted exactly like this: 256 × 256, 15 frames a second, about 4 seconds, 700 KB to 1 MB each.
 
-```bash
-for m in idle busy alert; do ffmpeg -y -i $m.mp4 -vf "crop='min(iw,ih)':'min(iw,ih)',scale=256:256:flags=lanczos,fps=15" -loop 0 -an -c:v libwebp -quality 70 $m.webp; done
-```
+1. **Get the tools (once).** You need **ffmpeg** (cuts and shrinks the video) and **webp** (makes the animated webp). In Terminal: `brew install ffmpeg webp`. No Homebrew? Get it at https://brew.sh first. (Homebrew's ffmpeg can't write webp itself any more, which is why `webp` is needed too.)
+2. **Download the three videos** from Higgsfield as MP4 and put them in one folder, named exactly `idle.mp4`, `busy.mp4` and `alert.mp4`.
+3. **Convert.** In Terminal, go to that folder (type `cd `, drag the folder onto the Terminal window, press Return) and paste:
 
-That crops each video to a square, shrinks it to 256 × 256 at 15 frames a second, and saves a looping webp. Aim for under about 1 MB each; lower `-quality` (for example to 55) if they're bigger. Move the three `.webp` files into `personas/pip/anim/`.
+   ```bash
+   for m in idle busy alert; do
+     mkdir -p "frames_$m"
+     ffmpeg -y -i "$m.mp4" -an -vf "crop='min(iw,ih)':'min(iw,ih)',scale=256:256:flags=lanczos,fps=15" "frames_$m/%04d.png"
+     img2webp -loop 0 -d 67 -lossy -q 70 "frames_$m"/*.png -o "$m.webp"
+     rm -r "frames_$m"
+   done
+   ls -lh *.webp
+   ```
 
-If ffmpeg says `Unknown encoder 'libwebp'`, your copy was built without webp. Install the webp tools with `brew install webp`, then use this instead (it goes via still frames):
+   That crops each video to a centred square, shrinks it to 256 × 256, takes 15 frames a second (`-d 67` is 67 ms per frame, to match), and saves a looping webp at quality 70. The last line shows the sizes.
+4. **Check the size.** Aim for under about 1 MB each. Too big? Lower `-q 70` to `55`, or keep only the first 4 seconds by adding `-t 4` right after `-i "$m.mp4"`. The face is off-centre? Change the crop: `crop='min(iw,ih)':'min(iw,ih)':0:0` keeps the top-left square instead of the middle.
+5. **Put them in place.** Move `idle.webp`, `busy.webp` and `alert.webp` into your persona's `anim` folder (`personas/pip/anim/`, next to `avatar.png`), with exactly those names. Then install (step (c) below) or, if it's already installed, run `bash install.sh personas/pip` again and click the Hammerspoon icon → **Reload Config**.
 
-```bash
-for m in idle busy alert; do mkdir -p f_$m && ffmpeg -y -i $m.mp4 -vf "crop='min(iw,ih)':'min(iw,ih)',scale=256:256:flags=lanczos,fps=15" f_$m/%04d.png && img2webp -loop 0 -d 67 -lossy -q 70 f_$m/*.png -o $m.webp && rm -r f_$m; done
-```
+To preview one, drag the `.webp` onto a Chrome or Safari window.
 
 No animations yet? That's fine: with no `anim/*.webp` files, Familiar shows `avatar.png` as a still picture. If only some are there, the missing moods use `idle.webp`.
 
@@ -430,9 +440,9 @@ No animations yet? That's fine: with no `anim/*.webp` files, Familiar shows `ava
 
 So the bot and the face on your desktop sound like the same character, give the bot your `soul.md`:
 
-1. In Orca, open your bot's **Home chat**.
+1. In Orca, open your bot's **Home Chat**.
 2. Send it: *"Please replace your personality (your SOUL.md) with the text below, exactly as written."* and paste the whole of your `soul.md` underneath.
-3. Your bot saves it to its SOUL.md and uses that voice from then on. (If you'd rather do it by hand, the file is `SOUL.md` in your bot's folder in `~/.orca/bots/`, for example `~/.orca/bots/medusa/SOUL.md`.)
+3. Your bot saves it to its SOUL.md and uses that voice from then on. (If you'd rather do it by hand, open **Settings › Bots › (your bot) › Soul** and paste it there, or edit `SOUL.md` in your bot's folder in `~/.orca/bots/`, for example `~/.orca/bots/medusa/SOUL.md`.)
 
 For Medusa, use `personas/medusa/soul.md`.
 
@@ -447,7 +457,7 @@ Click the Hammerspoon icon in the menu bar → **Reload Config**. Then check the
 Hammerspoon needs Accessibility permission: **System Settings → Privacy & Security → Accessibility**, turn on **Hammerspoon**. If it's already on, turn it off and on again, then quit and reopen Hammerspoon.
 
 **"Couldn't find my Home chat. Is Orca open?"**
-Familiar sends your questions to your bot's Home chat. Check that Orca is open, and that `orca_bot` in your persona.json matches your bot's name exactly (capitals and spaces count). To fix the name, run the install again with `--bot "Exact Name"`.
+Familiar sends your questions to your bot's Home Chat. Check that Orca is open, and that `orca_bot` in your persona.json matches your bot's name exactly (capitals and spaces count). To fix the name, run the install again with `--bot "Exact Name"`.
 
 **The dropdown says "Couldn't read … Is Orca open?"**
 Orca is closed or still starting. Open Orca and wait a few seconds.
